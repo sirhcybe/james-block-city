@@ -1,13 +1,21 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio/sfx';
 import { voice } from '../audio/voice';
+import { bakeCanvas, circlePath, clipped, css, paint, roundRectPath } from '../art/bake';
 import { HUD } from '../art/hud';
 import type { IconName } from '../art/icons';
 import { iconKey } from '../art/menu';
+import {
+  burstConfetti,
+  burstPuff,
+  burstSparks,
+  burstStars,
+  createSunburst,
+  drawWoodGrain,
+} from '../art/minigameFx';
 import { RS } from '../art/renderScale';
 import { darken, lighten } from '../art/color';
 import { GAME_H, GAME_W, PALETTE } from '../config';
-import { bakeIcon } from '../art/ui';
 import {
   BuildJobModel,
   DEFAULT_BLUEPRINT,
@@ -52,10 +60,7 @@ interface PieceView {
 }
 
 /**
- * Build It! (spec 008): the Builder's build minigame, opened by the blaster at a build spot.
- * Drag the planks, bricks and beams from the tray onto the picture, then pick the tool that fixes
- * each one (hammer for wood, trowel for bricks, wrench for steel). No timer and no way to lose:
- * a wrong slot or tool just boings. Leaving part-way keeps the build spot waiting.
+ * Build It! (spec 008, polished in spec 013): the Builder's build minigame.
  */
 export class BuildItScene extends Phaser.Scene {
   private model!: BuildJobModel;
@@ -92,27 +97,100 @@ export class BuildItScene extends Phaser.Scene {
   create(): void {
     this.cameras.main.setZoom(RS).setOrigin(0, 0);
     drawBackdrop(this, 'site');
-    // The paper, the tray and the tool board never change: baked once (redrawing them every
-    // frame was slow on phones with weak GPUs).
-    bakeIcon(this, BOARD_KEY, GAME_W, GAME_H, (g, s) => {
-      g.scaleCanvas(s, s);
-      // Blueprint paper with a grid.
-      g.fillStyle(0x000000, 0.18).fillRoundedRect(PAPER.x + 6, PAPER.y + 10, PAPER.w, PAPER.h, 22);
-      g.fillStyle(0x2f6fde, 1).fillRoundedRect(PAPER.x, PAPER.y, PAPER.w, PAPER.h, 22);
-      g.lineStyle(2, 0xffffff, 0.16);
-      for (let x = PAPER.x + 40; x < PAPER.x + PAPER.w; x += 40)
-        g.lineBetween(x, PAPER.y + 8, x, PAPER.y + PAPER.h - 8);
-      for (let y = PAPER.y + 40; y < PAPER.y + PAPER.h; y += 40)
-        g.lineBetween(PAPER.x + 8, y, PAPER.x + PAPER.w - 8, y);
-      g.lineStyle(6, PALETTE.outline, 1).strokeRoundedRect(PAPER.x, PAPER.y, PAPER.w, PAPER.h, 22);
-      // Tray shelf.
-      g.fillStyle(0x7a5230, 1).fillRoundedRect(140, TRAY_Y - 78, GAME_W - 160, 160, 18);
-      g.fillStyle(0x9c6b3f, 1).fillRoundedRect(140, TRAY_Y - 78, GAME_W - 160, 146, 18);
-      g.lineStyle(6, PALETTE.outline, 1).strokeRoundedRect(140, TRAY_Y - 78, GAME_W - 160, 160, 18);
-      // Tool board.
-      g.fillStyle(0xf3e3c0, 1).fillRoundedRect(TOOL_X - 100, 90, 200, 420, 22);
-      g.lineStyle(6, PALETTE.outline, 1).strokeRoundedRect(TOOL_X - 100, 90, 200, 420, 22);
-    });
+    // Detailed blueprint drafting paper, grained timber tray, and riveted pegboard tool panel.
+    if (!this.textures.exists(BOARD_KEY)) {
+      const OL = PALETTE.outline;
+      bakeCanvas(this, BOARD_KEY, GAME_W * RS, GAME_H * RS, (ctx) => {
+        ctx.scale(RS, RS);
+        // Blueprint paper with shadow, drafting grid, double white border & corner tape.
+        roundRectPath(ctx, PAPER.x + 7, PAPER.y + 11, PAPER.w, PAPER.h, 22);
+        paint(ctx, OL, null, 0, 0.22);
+        roundRectPath(ctx, PAPER.x, PAPER.y, PAPER.w, PAPER.h, 22);
+        paint(ctx, 0x2f6fde, null);
+        clipped(ctx, () => {
+          ctx.fillStyle = css(lighten(0x2f6fde, 0.16));
+          ctx.fillRect(PAPER.x, PAPER.y, PAPER.w, 24);
+          ctx.fillStyle = css(darken(0x2f6fde, 0.15));
+          ctx.fillRect(PAPER.x, PAPER.y + PAPER.h - 22, PAPER.w, 24);
+          ctx.strokeStyle = css(0xffffff, 0.17);
+          ctx.lineWidth = 2;
+          for (let x = PAPER.x + 40; x < PAPER.x + PAPER.w; x += 40) {
+            ctx.beginPath();
+            ctx.moveTo(x, PAPER.y + 8);
+            ctx.lineTo(x, PAPER.y + PAPER.h - 8);
+            ctx.stroke();
+          }
+          for (let y = PAPER.y + 40; y < PAPER.y + PAPER.h; y += 40) {
+            ctx.beginPath();
+            ctx.moveTo(PAPER.x + 8, y);
+            ctx.lineTo(PAPER.x + PAPER.w - 8, y);
+            ctx.stroke();
+          }
+        });
+        roundRectPath(ctx, PAPER.x + 12, PAPER.y + 12, PAPER.w - 24, PAPER.h - 24, 14);
+        paint(ctx, null, 0xffffff, 2.5, 0.45);
+        roundRectPath(ctx, PAPER.x, PAPER.y, PAPER.w, PAPER.h, 22);
+        paint(ctx, null, OL, 6);
+        // Cute drafting masking-tape strips on the top corners.
+        for (const [tx, rot] of [
+          [PAPER.x + 34, -0.52],
+          [PAPER.x + PAPER.w - 34, 0.52],
+        ] as const) {
+          ctx.save();
+          ctx.translate(tx, PAPER.y + 8);
+          ctx.rotate(rot);
+          roundRectPath(ctx, -28, -9, 56, 18, 3);
+          paint(ctx, 0xfff3c4, OL, 2.5, 0.88);
+          ctx.restore();
+        }
+        // Wooden parts tray shelf with bevel, wood grain & plank rim.
+        roundRectPath(ctx, 146, TRAY_Y - 70, GAME_W - 160, 160, 20);
+        paint(ctx, OL, null, 0, 0.22);
+        roundRectPath(ctx, 140, TRAY_Y - 78, GAME_W - 160, 160, 20);
+        paint(ctx, 0x7a5230, null);
+        roundRectPath(ctx, 140, TRAY_Y - 78, GAME_W - 160, 144, 20);
+        paint(ctx, 0xa87444, null);
+        clipped(ctx, () => {
+          ctx.fillStyle = css(lighten(0xa87444, 0.24));
+          ctx.fillRect(140, TRAY_Y - 78, GAME_W - 160, 16);
+          drawWoodGrain(ctx, 140, TRAY_Y - 78, GAME_W - 160, 144, darken(0xa87444, 0.35), 4, 0.3);
+        });
+        // Recessed interior shadow lip inside tray.
+        roundRectPath(ctx, 158, TRAY_Y - 62, GAME_W - 196, 114, 14);
+        paint(ctx, 0x8e6036, OL, 2.5, 0.4);
+        roundRectPath(ctx, 140, TRAY_Y - 78, GAME_W - 160, 160, 20);
+        paint(ctx, null, OL, 6);
+        // Pegboard tool panel with wood bevel, peg dots & corner rivets.
+        roundRectPath(ctx, TOOL_X - 94, 98, 202, 422, 24);
+        paint(ctx, OL, null, 0, 0.22);
+        roundRectPath(ctx, TOOL_X - 101, 90, 202, 422, 24);
+        paint(ctx, 0xf3e3c0, null);
+        clipped(ctx, () => {
+          ctx.fillStyle = css(0xffffff, 0.45);
+          ctx.fillRect(TOOL_X - 101, 90, 202, 20);
+          ctx.fillStyle = css(0xddc491);
+          ctx.fillRect(TOOL_X - 101, 492, 202, 22);
+          ctx.fillStyle = css(0xc6ab78, 0.35);
+          for (let py = 122; py < 488; py += 28) {
+            for (let px = TOOL_X - 78; px < TOOL_X + 86; px += 28) {
+              circlePath(ctx, px, py, 2.5);
+              ctx.fill();
+            }
+          }
+        });
+        roundRectPath(ctx, TOOL_X - 101, 90, 202, 422, 24);
+        paint(ctx, null, OL, 6);
+        for (const [rx, ry] of [
+          [TOOL_X - 80, 110],
+          [TOOL_X + 80, 110],
+          [TOOL_X - 80, 492],
+          [TOOL_X + 80, 492],
+        ] as const) {
+          circlePath(ctx, rx, ry, 5.5);
+          paint(ctx, 0xb9bfcb, OL, 2.2);
+        }
+      });
+    }
     this.add
       .image(0, 0, BOARD_KEY)
       .setOrigin(0, 0)
@@ -299,6 +377,13 @@ export class BuildItScene extends Phaser.Scene {
       Math.min(10, h / 3),
       5,
     );
+    g.fillStyle(darken(c, 0.16), 1).fillRoundedRect(
+      -w / 2 + 4,
+      h / 2 - Math.min(9, h / 4),
+      w - 8,
+      Math.min(7, h / 4 - 2),
+      4,
+    );
     this.drawPattern(g, m, -w / 2, -h / 2, w, h, 0.9);
     g.lineStyle(5, PALETTE.outline, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 9);
   }
@@ -455,6 +540,10 @@ export class BuildItScene extends Phaser.Scene {
     for (let k = 0; k < 3; k++) {
       this.time.delayedCall(240 + k * 150, () => {
         sfx.play(tool === 'brick' ? 'pop' : 'thunk', 1 + k * 0.15, 0.8);
+        const sparkColor =
+          tool === 'wood' ? 0xe5b87b : tool === 'brick' ? 0xf3dfd1 : PALETTE.coinGold;
+        burstSparks(this, c.x, c.y - 6, sparkColor, 5, 48, 42);
+        if (k === 1) burstPuff(this, c.x, c.y, 0xffffff, 3, 34, 41, -14);
         this.tweens.add({ targets: img, angle: -38, y: c.y - 20, duration: 60, yoyo: true });
         this.tweens.add({
           ease: 'Quad.easeOut',
@@ -468,22 +557,7 @@ export class BuildItScene extends Phaser.Scene {
     this.time.delayedCall(760, () => {
       img.destroy();
       sfx.play('sparkle');
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 6) * Math.PI * 2;
-        const st = this.add
-          .image(c.x, c.y, HUD.star)
-          .setScale(0.22 / RS)
-          .setDepth(41);
-        this.tweens.add({
-          ease: 'Quad.easeOut',
-          targets: st,
-          x: c.x + Math.cos(a) * 80,
-          y: c.y + Math.sin(a) * 60,
-          alpha: 0,
-          duration: 500,
-          onComplete: () => st.destroy(),
-        });
-      }
+      burstStars(this, c.x, c.y, 6, 78, 0.24, 41);
       const pip = this.pips[this.model.fixedCount - 1];
       if (pip) {
         pip.setFillStyle(PALETTE.coinGold, 1);
@@ -507,6 +581,8 @@ export class BuildItScene extends Phaser.Scene {
     this.busy = true;
     sfx.play('tada');
     voice.say('bi-done', { interrupt: true });
+    createSunburst(this, PAPER.x + PAPER.w / 2, PAPER.y + PAPER.h / 2, 340, 12, 0xfff3a0, 0.3, 45);
+    burstConfetti(this, PAPER.x + PAPER.w / 2, PAPER.y + PAPER.h / 2 - 20, 26, 48, 250);
     // The whole picture jumps for joy, then back to the city where the real thing pops up.
     for (const v of this.views)
       this.tweens.add({
