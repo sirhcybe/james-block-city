@@ -8,6 +8,7 @@ import { GAME_H, GAME_W, PALETTE } from '../config';
 import type { GameState } from '../systems/GameState';
 import { JOB_ORDER, JOBS, outfitFor, uniformState } from '../systems/jobs';
 import type { JobId } from '../systems/missions';
+import { GamepadInput, readBrowserGamepad } from '../input/GamepadInput';
 import { STATE_KEY } from './keys';
 import { closeMenu } from './minigameKit';
 
@@ -19,6 +20,7 @@ export class JobCenterScene extends Phaser.Scene {
   private state!: GameState;
   private cards = new Map<JobId, Phaser.GameObjects.Image>();
   private picked = false;
+  private pad = new GamepadInput();
 
   constructor() {
     super('JobCenter');
@@ -70,6 +72,7 @@ export class JobCenterScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     back.on('pointerup', () => closeMenu(this));
     this.input.keyboard?.once('keydown-ESC', () => closeMenu(this));
+    this.pad.reset();
     voice.say(this.state.progress.badges.length > 0 ? 'job-center-hello' : 'job-locked', {
       interrupt: true,
     });
@@ -116,5 +119,9 @@ export class JobCenterScene extends Phaser.Scene {
     });
     this.time.delayedCall(700, () => closeMenu(this, { job: JOBS[job].id }));
     return true;
+  }
+
+  override update(): void {
+    if (this.pad.poll(readBrowserGamepad()).back) closeMenu(this);
   }
 }

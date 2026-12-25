@@ -67,6 +67,9 @@ interface GameActions {
 ```
 `screenDirToGrid(move)` rotates the screen vector by the iso transform so "up" moves up the screen.
 Touch: floating joystick on the left half (appears where the thumb lands); buttons ≥ 64 CSS px.
+Gamepad (`GamepadInput.ts`, spec 012): polls the standard Web Gamepad API (`navigator.getGamepads()`),
+merging D-pad/left stick (radial dead zone `0.2`) and rising-edge button presses into `InputMapper`,
+and closing menus on `B` (ADR-015).
 
 ### World map (spec 008, Parkside in spec 010)
 Six JSON pieces merged by `content/world.ts`: `sea.json` (72 × 68 background: open water, islands,

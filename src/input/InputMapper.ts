@@ -1,6 +1,7 @@
 import { GAME_W, HOLD_TO_STEER_MS, STEER_FULL_PX } from '../config';
 import { screenToGrid, tileOf, type Vec2 } from '../iso/projection';
 import { emptyActions, type GameActions } from './actions';
+import type { GamepadFrame } from './GamepadInput';
 import { TouchJoystick } from './TouchJoystick';
 
 const UP = new Set(['ArrowUp', 'KeyW']);
@@ -41,7 +42,7 @@ interface TouchTap {
 }
 
 /**
- * Turns raw keyboard / mouse / touch events into one GameActions per frame.
+ * Turns raw keyboard / mouse / touch / gamepad events into one GameActions per frame.
  * Pure TS (no Phaser) so it can be unit-tested with synthetic events.
  */
 export class InputMapper {
@@ -52,6 +53,8 @@ export class InputMapper {
   private pendingGoTo: Vec2 | null = null;
   private pendingAction = false;
   private pendingSiren = false;
+  private pendingSwitchJob = false;
+  private gamepadMove: Vec2 = { x: 0, y: 0 };
   /** World point of the go-to emitted by the last update(), if any. */
   lastGoToWorld: Vec2 | null = null;
   /** Overrides keyboard/pointer movement (used by the debug hook). */
@@ -67,6 +70,14 @@ export class InputMapper {
     this.keys.delete(code);
   }
 
+  /** Feed this frame's polled gamepad state (spec 012). */
+  applyGamepad(frame: GamepadFrame): void {
+    this.gamepadMove = frame.move;
+    if (frame.action) this.pendingAction = true;
+    if (frame.siren) this.pendingSiren = true;
+    if (frame.switchJob) this.pendingSwitchJob = true;
+  }
+
   /** Release everything held (e.g. when the window loses focus). */
   reset(): void {
     this.keys.clear();
@@ -75,6 +86,8 @@ export class InputMapper {
     this.pendingGoTo = null;
     this.pendingAction = false;
     this.pendingSiren = false;
+    this.pendingSwitchJob = false;
+    this.gamepadMove = { x: 0, y: 0 };
     if (this.joystick.pointerId !== null) this.joystick.end(this.joystick.pointerId);
   }
 
@@ -177,6 +190,9 @@ export class InputMapper {
     // Touch joystick.
     if (move.x === 0 && move.y === 0) move = this.joystick.vector();
 
+    // Gamepad (D-pad or left stick).
+    if (move.x === 0 && move.y === 0) move = this.gamepadMove;
+
     // Mouse click-and-hold steering toward the pointer.
     if (move.x === 0 && move.y === 0 && this.mouse && this.isSteering(now)) {
       const dx = this.mouse.world.x - playerWorld.x;
@@ -205,6 +221,8 @@ export class InputMapper {
     this.pendingAction = false;
     a.siren = this.pendingSiren;
     this.pendingSiren = false;
+    a.switchJob = this.pendingSwitchJob;
+    this.pendingSwitchJob = false;
     return a;
   }
 }

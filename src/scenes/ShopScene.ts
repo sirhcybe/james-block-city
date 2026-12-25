@@ -10,6 +10,7 @@ import { GAME_H, GAME_W, PALETTE } from '../config';
 import type { GameState } from '../systems/GameState';
 import { HATS } from '../systems/jobs';
 import { minigamesShort, type ShopItem } from '../systems/shop';
+import { GamepadInput, readBrowserGamepad } from '../input/GamepadInput';
 import { STATE_KEY } from './keys';
 import { BIG_TEXT, closeMenu } from './minigameKit';
 
@@ -39,6 +40,7 @@ export class ShopScene extends Phaser.Scene {
   private tab: Tab = 'job';
   private bought: string | null = null;
   private changed = false;
+  private pad = new GamepadInput();
 
   constructor() {
     super('Shop');
@@ -90,6 +92,7 @@ export class ShopScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     back.on('pointerup', () => this.close());
     this.input.keyboard?.once('keydown-ESC', () => this.close());
+    this.pad.reset();
     voice.say('shop-hello', { interrupt: true });
     this.showTab('job');
   }
@@ -246,5 +249,9 @@ export class ShopScene extends Phaser.Scene {
     if (this.bought) r.bought = this.bought;
     if (this.changed) r.changed = '1';
     closeMenu(this, r);
+  }
+
+  override update(): void {
+    if (this.pad.poll(readBrowserGamepad()).back) this.close();
   }
 }

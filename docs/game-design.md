@@ -142,15 +142,16 @@ hearts. A streak of five wins a heart back.
 
 Screen-relative movement (push up = up the screen) — a 6-year-old won't think in iso diagonals.
 
-| Action | Laptop | Android |
-| --- | --- | --- |
-| Move/drive | Arrows/WASD, or click-and-hold toward a direction | Floating thumb joystick (left half) |
-| Go to a spot | Click ground/building → path there | Tap ground/building |
-| Action (net, hose, build, talk, enter/exit vehicle) | Space or on-screen button | Big round button, bottom-right |
-| Siren/horn | Q or button (S is WASD down) | Button above Action |
-| Aim hose/ladder | Mouse position | Drag on right half |
-| Switch job (all badges) | J or uniform button | Uniform button, top-right |
-| Minigames | One click / click-hold | One tap / tap-hold |
+| Action | Laptop | Android | Gamepad |
+| --- | --- | --- | --- |
+| Move/drive | Arrows/WASD, or click-and-hold toward a direction | Floating thumb joystick (left half) | Left stick or D-pad |
+| Go to a spot | Click ground/building → path there | Tap ground/building | — |
+| Action (net, hose, build, talk, enter/exit vehicle) | Space or on-screen button | Big round button, bottom-right | A / Cross or RT |
+| Siren/horn | Q or button (S is WASD down) | Button above Action | X / Square, LB, or RB |
+| Aim hose/ladder | Mouse position | Drag on right half | — |
+| Switch job (all badges) | J or uniform button | Uniform button, top-right | Y / Triangle or Start |
+| Close menus | Esc | Back button | B / Circle |
+| Minigames | One click / click-hold | One tap / tap-hold | — |
 
 - No reading anywhere. Picture menus, spoken goals, picture bubbles, bouncing arrows.
 - Touch targets ≥ 64 CSS px; generous snapping for nets, blocks, road assist.

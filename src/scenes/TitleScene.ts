@@ -16,6 +16,7 @@ import { boatFrameKey, RESCUE_BOAT, SEA } from '../art/boats';
 import { HUD } from '../art/hud';
 import { PROP } from '../art/props';
 import { FIRE_TRUCK, MIXER_TRUCK, POLICE_CAR, vehicleFrameKey } from '../art/vehicles';
+import { GamepadInput, readBrowserGamepad } from '../input/GamepadInput';
 import type { GameState } from '../systems/GameState';
 import { MAP_KEY, STATE_KEY } from './keys';
 
@@ -27,6 +28,8 @@ import { MAP_KEY, STATE_KEY } from './keys';
 export class TitleScene extends Phaser.Scene {
   private flakes: { img: Phaser.GameObjects.Image; speed: number; sway: number; phase: number }[] =
     [];
+  private pad = new GamepadInput();
+  private startTitle: (() => void) | null = null;
 
   constructor() {
     super('Title');
@@ -375,11 +378,15 @@ export class TitleScene extends Phaser.Scene {
     });
     gear.on('pointerup', cancel);
     gear.on('pointerout', cancel);
+    this.startTitle = start;
+    this.events.on(Phaser.Scenes.Events.RESUME, () => this.pad.reset());
     this.input.keyboard?.once('keydown-ENTER', start);
     this.input.keyboard?.once('keydown-SPACE', start);
   }
 
   override update(time: number, delta: number): void {
+    const gp = this.pad.poll(readBrowserGamepad());
+    if (gp.action || gp.switchJob) this.startTitle?.();
     const dt = Math.min(delta, 50) / 1000;
     const t = time / 1000;
     for (const f of this.flakes) {
