@@ -4,6 +4,7 @@ import type { BuildingDef } from '../content/schema';
 import type { Vec2 } from '../iso/projection';
 import { darken, lighten } from './color';
 import type { Part } from './blocks';
+import { snowRoofPart, XMAS } from './christmas';
 import { facePoint, project, type BlockGeom } from './isoShapes';
 import { drawIcon, type IconName } from './icons';
 
@@ -38,7 +39,16 @@ function windowRow(
   for (let k = 0; k < n; k++) {
     if (opts.skip?.(k)) continue;
     const c = ((k + 0.5) * span) / n;
-    parts.push({ type: 'window', block: body, face, u0: c - half, u1: c + half, z0, z1 });
+    parts.push({
+      type: 'window',
+      block: body,
+      face,
+      u0: c - half,
+      u1: c + half,
+      z0,
+      z1,
+      color: XMAS.warmWindow,
+    });
   }
   return parts;
 }
@@ -190,6 +200,10 @@ export function homeParts(b: BuildingDef): Part[] {
       color: accent,
       bevel: 3,
     },
+    snowRoofPart(
+      { gx: -0.1, gy: -0.1, gz: bodyH, w: b.w + 0.2, d: body.d + 0.2, h: 0.22 },
+      { lights: true },
+    ),
     {
       type: 'block',
       gx: b.w - 0.62,
@@ -210,6 +224,7 @@ export function homeParts(b: BuildingDef): Part[] {
       d: 0.38,
       h: 0.07,
       color: darken(BRICK, 0.35),
+      top: XMAS.snow,
       bevel: 1,
     },
   ];
@@ -258,6 +273,10 @@ function shopFront(b: BuildingDef, icon: IconName, plate: boolean): Part[] {
       color: accent,
       bevel: 3,
     },
+    snowRoofPart(
+      { gx: -0.06, gy: -0.06, gz: body.h, w: b.w + 0.12, d: body.d + 0.12, h: roofH },
+      { lights: true },
+    ),
     roofSign(b, icon, plate),
   ];
 }
@@ -347,6 +366,10 @@ export function libraryParts(b: BuildingDef): Part[] {
       color: accent,
       bevel: 3,
     },
+    snowRoofPart(
+      { gx: -0.02, gy: -0.02, gz: colH + 0.16, w: b.w + 0.04, d: b.d - 0.06, h: 0.2 },
+      { lights: true },
+    ),
     roofSign({ ...b, h: colH + 0.36, d: b.d - 0.08 }, 'book', true),
   );
   return parts;
@@ -442,6 +465,10 @@ export function schoolParts(b: BuildingDef): Part[] {
       color: accent,
       bevel: 3,
     },
+    snowRoofPart(
+      { gx: -0.08, gy: -0.08, gz: bodyH, w: b.w + 0.16, d: body.d + 0.16, h: roofH },
+      { lights: true },
+    ),
     // Bell tower: a base with a clock, four posts with the bell between them, a cap, a flag.
     { type: 'block', gx: tx, gy: ty, gz: roofTop, w: tw, d: tw, h: 0.5, color: WHITE },
     custom([], (g, ox, oy, s) => {
@@ -504,6 +531,7 @@ export function schoolParts(b: BuildingDef): Part[] {
       d: tw + 0.12,
       h: 0.12,
       color: accent,
+      top: XMAS.snow,
       bevel: 2,
     },
     custom(
@@ -619,6 +647,7 @@ export function playgroundParts(b: BuildingDef): Part[] {
       d: t1 - t0 + 0.12,
       h: 0.1,
       color: PALETTE.fireRed,
+      top: XMAS.snow,
       bevel: 2,
     },
     // The slide: from the front edge of the deck down to the sand.

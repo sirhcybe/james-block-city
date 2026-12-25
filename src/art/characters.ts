@@ -55,7 +55,9 @@ export interface CharacterLook {
   glasses?: boolean;
   moustache?: boolean;
   /** A small extra on the outfit, so jobs read at a glance. */
-  detail?: 'badge' | 'hiVis' | 'vest' | 'apron' | 'tie' | 'buttons' | 'cross';
+  detail?: 'badge' | 'hiVis' | 'vest' | 'apron' | 'tie' | 'buttons' | 'cross' | 'collar';
+  /** Optional cozy winter scarf color. */
+  scarf?: number;
 }
 
 export const PLAYER_LOOK: CharacterLook = {
@@ -185,21 +187,43 @@ export const LOOKS: Record<string, CharacterLook> = {
     skin: 0xd9a066,
     detail: 'cross',
   },
-  walkerRed: { shirt: PALETTE.fireRed, pants: 0x3a3d52, hair: 0x2b1d14, skin: 0xe0ac7e },
+  pastor: {
+    shirt: 0x363a4f,
+    pants: 0x2b2d42,
+    hair: 0x8d8d8d,
+    skin: PALETTE.skin,
+    glasses: true,
+    detail: 'collar',
+  },
+  walkerRed: {
+    shirt: PALETTE.fireRed,
+    pants: 0x3a3d52,
+    hair: 0x2b1d14,
+    skin: 0xe0ac7e,
+    scarf: 0xfff5e0,
+  },
   walkerGreen: {
     shirt: PALETTE.grass,
     pants: 0x5a4632,
     hair: 0xf0c75e,
     skin: PALETTE.skin,
     hairStyle: 'long',
+    scarf: 0xd62839,
   },
-  walkerBlue: { shirt: PALETTE.harborTeal, pants: 0x3a3d52, hair: 0x111111, skin: 0x8d5a3b },
+  walkerBlue: {
+    shirt: PALETTE.harborTeal,
+    pants: 0x3a3d52,
+    hair: 0x111111,
+    skin: 0x8d5a3b,
+    scarf: 0xffd23f,
+  },
   walkerPurple: {
     shirt: PALETTE.getawayPurple,
     pants: 0x2f6fde,
     hair: 0xa0522d,
     skin: 0xf2c9a0,
     detail: 'buttons',
+    scarf: 0xf4f8fc,
   },
   // Parkside (spec 010).
   schoolKid: {
@@ -364,6 +388,14 @@ function drawBody(ctx: Ctx, look: CharacterLook, p: Pose, bodyTop: number, h = B
     ctx.fillRect(x + BODY_W * 0.66, bodyTop, BODY_W, h);
     if (look.stripes) stripesIn(ctx, x, bodyTop, BODY_W, h, 5);
     drawOutfitDetail(ctx, look, p, bodyTop, h);
+    if (look.scarf !== undefined) {
+      roundRectPath(ctx, x - 1, bodyTop + 1, BODY_W + 2, 5.2, 2);
+      paint(ctx, look.scarf, OL, 1.1);
+      if (p.front) {
+        roundRectPath(ctx, 2, bodyTop + 4.5, 4.6, 8.5, 2);
+        paint(ctx, look.scarf, OL, 1.0);
+      }
+    }
   });
   body();
   paint(ctx, null, OL, LW);
@@ -441,6 +473,15 @@ function drawOutfitDetail(ctx: Ctx, look: CharacterLook, p: Pose, top: number, h
       ctx.fillStyle = css(0xffffff);
       ctx.fillRect(-2, top + 6, 4, 9);
       ctx.fillRect(-5, top + 8.6, 10, 3.8);
+      return;
+    case 'collar':
+      if (!p.front) return;
+      // Crisp white clerical collar + tiny warm gold lapel pin.
+      ctx.fillStyle = css(0xffffff);
+      ctx.fillRect(-4.5, top + 0.5, 9, 3.6);
+      ctx.fillStyle = css(PALETTE.coinGold);
+      ctx.fillRect(-1.2, top + 7, 2.4, 7);
+      ctx.fillRect(-3.6, top + 9, 7.2, 2.2);
       return;
     default:
       return;

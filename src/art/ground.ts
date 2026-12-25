@@ -3,20 +3,21 @@ import { BLOCK_H, PALETTE } from '../config';
 import { tileAt, type MapDef, type TileKind } from '../content/schema';
 import { darken, lighten } from './color';
 import { bakeGraphics } from './bake';
+import { XMAS } from './christmas';
 import { project } from './isoShapes';
 import { WT } from './renderScale';
 
 const TILE_COLOR: Record<TileKind, number> = {
-  grass: PALETTE.grass,
-  road: PALETTE.road,
-  sidewalk: PALETTE.sidewalk,
-  plaza: PALETTE.plaza,
-  path: PALETTE.parkPath,
-  water: PALETTE.water,
-  sand: PALETTE.sand,
+  grass: XMAS.snow,
+  road: XMAS.winterRoad,
+  sidewalk: XMAS.winterSidewalk,
+  plaza: XMAS.winterPlaza,
+  path: XMAS.winterPath,
+  water: XMAS.winterWater,
+  sand: XMAS.winterSand,
 };
 
-const EARTH = 0xb98a5a;
+const EARTH = XMAS.frostEarth;
 const SLAB_H = 0.6;
 /** Ground textures are screen-aligned rectangles this big (world px) that tile the map. */
 export const GROUND_TILE_W = 1024;
@@ -96,21 +97,33 @@ export function bakeGround(scene: Phaser.Scene, m: MapDef): GroundTile[] {
       g.lineStyle(2 * s, PALETTE.outline, 1);
       g.lineBetween(pts[2]!.x, pts[2]!.y, pts[3]!.x, pts[3]!.y);
     };
-    // Earth sides wherever land meets water on its front (+x / +y) edges.
+    // Earth sides wherever land meets water on its front (+x / +y) edges, topped with a snow lip.
     for (let y = cy; y < y1; y++) {
       for (let x = cx; x < x1; x++) {
         if (!keep(x, y)) continue;
         if (isSea(x, y)) continue;
-        if (isSea(x, y + 1))
+        if (isSea(x, y + 1)) {
           side(
             [P(x, y + 1), P(x + 1, y + 1), P(x + 1, y + 1, -SLAB_H), P(x, y + 1, -SLAB_H)],
             EARTH,
           );
-        if (isSea(x + 1, y))
+          g.fillStyle(XMAS.snow, 1);
+          g.fillPoints(
+            [P(x, y + 1), P(x + 1, y + 1), P(x + 1, y + 1, -0.14), P(x, y + 1, -0.14)],
+            true,
+          );
+        }
+        if (isSea(x + 1, y)) {
           side(
             [P(x + 1, y + 1), P(x + 1, y), P(x + 1, y, -SLAB_H), P(x + 1, y + 1, -SLAB_H)],
             darken(EARTH, 0.2),
           );
+          g.fillStyle(XMAS.snowShade, 1);
+          g.fillPoints(
+            [P(x + 1, y + 1), P(x + 1, y), P(x + 1, y, -0.14), P(x + 1, y + 1, -0.14)],
+            true,
+          );
+        }
       }
     }
 
@@ -124,43 +137,62 @@ export function bakeGround(scene: Phaser.Scene, m: MapDef): GroundTile[] {
         g.fillStyle(c, 1);
         g.fillPoints(pts, true);
         if (kind === 'water') {
-          // Pond: a darker middle and a couple of ripples.
-          g.fillStyle(PALETTE.pondDeep, 1);
+          // Frozen-edged winter duck pond with bright icy sheen & ripples.
+          g.fillStyle(XMAS.winterPondDeep, 1);
           g.fillPoints(
-            [P(x + 0.2, y + 0.2), P(x + 0.8, y + 0.2), P(x + 0.8, y + 0.8), P(x + 0.2, y + 0.8)],
+            [
+              P(x + 0.18, y + 0.18),
+              P(x + 0.82, y + 0.18),
+              P(x + 0.82, y + 0.82),
+              P(x + 0.18, y + 0.82),
+            ],
             true,
           );
-          g.lineStyle(Math.max(1, 1.5 * s), lighten(PALETTE.water, 0.4), 1);
+          g.lineStyle(Math.max(1, 2 * s), XMAS.snow, 0.8);
+          g.strokePoints(pts, true);
+          g.lineStyle(Math.max(1, 1.5 * s), lighten(XMAS.winterWater, 0.55), 1);
           const r = P(x + 0.3 + hash(x, y, 1) * 0.4, y + 0.3 + hash(y, x, 1) * 0.4);
           g.lineBetween(r.x - 6 * s, r.y, r.x + 6 * s, r.y);
         } else if (kind === 'sand') {
-          // no grid lines on a beach
+          // no grid lines on a frosted winter beach
         } else if (kind !== 'grass') {
           g.lineStyle(Math.max(1, s), darken(c, 0.08), 1);
           g.strokePoints(pts, true);
         } else {
-          g.lineStyle(Math.max(1, 1.5 * s), darken(PALETTE.grass, 0.18), 1);
-          for (let k = 0; k < 3; k++) {
-            const t = P(x + 0.15 + hash(x, y, k) * 0.7, y + 0.15 + hash(y, x, k) * 0.7);
-            g.lineBetween(t.x - 3 * s, t.y - 4 * s, t.x, t.y);
-            g.lineBetween(t.x + 3 * s, t.y - 4 * s, t.x, t.y);
+          // Fresh snow drifts and gentle sparkles on winter lawns.
+          g.lineStyle(Math.max(1, s), XMAS.snowShade, 0.55);
+          g.strokePoints(pts, true);
+          g.fillStyle(XMAS.snowTuft, 0.65);
+          for (let k = 0; k < 2; k++) {
+            const t = P(x + 0.2 + hash(x, y, k) * 0.6, y + 0.2 + hash(y, x, k) * 0.6);
+            g.fillEllipse(t.x, t.y, 10 * s, 4 * s);
+          }
+          if (hash(x, y, 7) > 0.62) {
+            const sp = P(x + 0.25 + hash(x, y, 9) * 0.5, y + 0.25 + hash(x, y, 9) * 0.5);
+            g.fillStyle(XMAS.snowSparkle, 0.95);
+            g.fillCircle(sp.x, sp.y, 2 * s);
           }
         }
         if (kind === 'sand') {
-          // Speckles and a little shell-pink dot so beaches don't look like paving.
+          // Frost-dusted pebbles and a soft pink shell dot so beaches feel wintry yet distinct.
           g.fillStyle(darken(c, 0.14), 1);
-          for (let k = 0; k < 5; k++) {
-            const t = P(x + 0.12 + hash(x, y, k) * 0.76, y + 0.12 + hash(y, x, k) * 0.76);
+          for (let k = 0; k < 4; k++) {
+            const t = P(x + 0.12 + hash(x, y, k) * 0.76, y + 0.12 + hash(x, y, k) * 0.76);
             g.fillCircle(t.x, t.y, 1.3 * s);
           }
           if (hash(x, y, 9) < 0.3) {
-            const t = P(x + 0.3 + hash(x, y, 7) * 0.4, y + 0.3 + hash(y, x, 7) * 0.4);
+            const t = P(x + 0.3 + hash(x, y, 7) * 0.4, y + 0.3 + hash(x, y, 7) * 0.4);
             g.fillStyle(0xffb3c7, 1);
             g.fillCircle(t.x, t.y, 2.4 * s);
           }
+          if (hash(x, y, 5) > 0.65) {
+            const sp = P(x + 0.25 + hash(x, y, 3) * 0.5, y + 0.25 + hash(x, y, 3) * 0.5);
+            g.fillStyle(XMAS.snowSparkle, 0.9);
+            g.fillCircle(sp.x, sp.y, 1.8 * s);
+          }
         }
         if (kind === 'sidewalk') {
-          g.lineStyle(Math.max(1, s), lighten(c, 0.5), 1);
+          g.lineStyle(Math.max(1, 1.5 * s), XMAS.snowSparkle, 0.9);
           g.lineBetween(pts[3]!.x, pts[3]!.y - s, pts[0]!.x, pts[0]!.y + s);
         }
       }
@@ -208,8 +240,8 @@ export function bakeGround(scene: Phaser.Scene, m: MapDef): GroundTile[] {
     const kerbY: Edge = (x, y) =>
       inMap(x, y) && inMap(x - 1, y) && isRoad(x, y) !== isRoad(x - 1, y);
     for (const [w, color, alpha] of [
-      [3 * s, 0xf1f3f7, 1],
-      [Math.max(1, s), darken(PALETTE.road, 0.35), 0.9],
+      [3.5 * s, XMAS.snow, 0.95],
+      [Math.max(1, s), darken(XMAS.winterRoad, 0.35), 0.9],
     ] as const) {
       g.lineStyle(w, color, alpha);
       runsX(kerbX, (x0, x2, y) => line(P(x0, y), P(x2, y)));

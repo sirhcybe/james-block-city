@@ -38,6 +38,9 @@ export const BuildingKind = z.enum([
   'petshop',
   'library',
   'garden',
+  // Church Square (spec 011).
+  'church',
+  'xmastree',
 ]);
 export type BuildingKind = z.infer<typeof BuildingKind>;
 

@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { PALETTE } from '../config';
 import { darken, lighten } from './color';
 import { bakeParts, type BakedMeta, type Part } from './blocks';
+import { XMAS } from './christmas';
 import { drawFlame, drawIcon, type IconName } from './icons';
 
 /** World props for missions (spec 003+). Every texture's origin is the thing's ground point. */
@@ -132,21 +133,24 @@ function bush(shake: number): Part {
     g.fillStyle(PALETTE.outline, 1);
     for (const b of balls) g.fillCircle(b.x, b.y, b.r + 2.2 * s);
     for (const b of balls) {
-      g.fillStyle(b.top ? lighten(PALETTE.leaf, 0.12) : PALETTE.leaf, 1);
+      g.fillStyle(b.top ? XMAS.pineMid : XMAS.pine, 1);
       g.fillCircle(b.x, b.y, b.r);
     }
-    // Light on the upper left of each ball, a few darker leaves low down.
+    // Soft snow puffs resting on the upper bush crowns, keeping the unified clump outline.
     for (const b of balls) {
-      g.fillStyle(lighten(PALETTE.leaf, 0.35), 0.8);
-      g.fillEllipse(b.x - b.r * 0.35, b.y - b.r * 0.4, b.r * 0.7, b.r * 0.45);
+      if (b.top || b.y < oy - 9 * s) {
+        g.fillStyle(XMAS.snow, 0.96);
+        g.fillEllipse(b.x, b.y - b.r * 0.52, b.r * 1.28, b.r * 0.56);
+      }
     }
-    g.fillStyle(darken(PALETTE.leaf, 0.18), 1);
+    // Cheerful red holly berries!
+    g.fillStyle(XMAS.hollyRed, 1);
     for (const [dx, dy] of [
-      [-16, -4],
-      [4, -2],
-      [17, -6],
+      [-11, -10],
+      [9, -13],
+      [0, -6],
     ] as const)
-      g.fillEllipse(ox + (dx - shake) * s, oy + dy * s, 7 * s, 4 * s);
+      g.fillCircle(ox + (dx + shake) * s, oy + dy * s, 2.7 * s);
   });
 }
 
@@ -197,6 +201,12 @@ export function bakeMissionProps(scene: Phaser.Scene): void {
       g.fillRoundedRect(ox - 34 * s, oy - 41.5 * s, 68 * s, 3 * s, 1.5 * s);
       g.lineStyle(3 * s, PALETTE.outline, 1);
       g.strokeRoundedRect(ox - 38 * s, oy - 90 * s, 76 * s, 54 * s, 8 * s);
+      // Snow cap and festive holly berry on top of the mission board!
+      g.fillStyle(XMAS.snow, 1);
+      g.fillRoundedRect(ox - 38 * s, oy - 94 * s, 76 * s, 9 * s, 4 * s);
+      g.strokeRoundedRect(ox - 38 * s, oy - 94 * s, 76 * s, 9 * s, 4 * s);
+      g.fillStyle(XMAS.hollyRed, 1);
+      g.fillCircle(ox, oy - 91 * s, 3.5 * s);
       const icons: IconName[] = ['flag', 'donut', 'duck'];
       icons.forEach((ic, i) => {
         const cx = ox + (i - 1) * 23 * s;
@@ -385,6 +395,8 @@ export function bakeMissionProps(scene: Phaser.Scene): void {
     'hardHat',
     'helmet',
     'ladder',
+    'church',
+    'bethlehemStar',
   ];
   for (const b of bubbles) bakeBubble(scene, b);
   for (const b of [

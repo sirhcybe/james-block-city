@@ -144,6 +144,14 @@
     "shell-spot": {
       "gx": 16.5,
       "gy": 34.5
+    },
+    "nativity-spot-shepherd": {
+      "gx": 6.5,
+      "gy": 15.5
+    },
+    "nativity-spot-lamb": {
+      "gx": 6.5,
+      "gy": 28.5
     }
   },
   "buildings": [

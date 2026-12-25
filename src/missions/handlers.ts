@@ -3,6 +3,7 @@ import { sfx } from '../audio/sfx';
 import { voice } from '../audio/voice';
 import { addBakedImage, getBaked } from '../art/blocks';
 import { boatFrameKey, SAILBOAT, SEA } from '../art/boats';
+import { nativityPickupKey } from '../art/nativity';
 import { MPROP } from '../art/missionProps';
 import { DuckLine } from '../entities/DuckLine';
 import type { RobberChase } from '../entities/RobberChase';
@@ -74,6 +75,7 @@ const GOTO_LINES: Record<string, string> = {
   mayor: 'hint-mayor',
   island: 'hint-island',
   'puppy-owner': 'hint-owner',
+  pastor: 'hint-church',
 };
 
 /** Go somewhere: hop into a vehicle (CityScene reports it), or reach a person/place. */
@@ -797,6 +799,106 @@ export class BuildHandler extends GoalHandler {
   }
 }
 
+/** Collect a set of Nativity pieces scattered around the city in any order (spec 011). */
+export class CollectSetHandler extends GoalHandler {
+  private sprites = new Map<string, Phaser.GameObjects.Image>();
+  private collected = new Set<string>();
+
+  constructor(
+    c: HandlerCtx,
+    private readonly goal: Extract<Goal, { type: 'collectSet' }>,
+  ) {
+    super(c);
+  }
+
+  override start(): void {
+    for (const p of this.goal.pieces) {
+      const m = this.w.marker(p.spot);
+      const s = gridToScreen(m.x, m.y);
+      const img = addBakedImage(this.w.stage, getBaked(nativityPickupKey(p.id)), s.x, s.y).setDepth(
+        depthOf(m.x, m.y) + 32,
+      );
+      const full = img.scaleX;
+      img.setScale(0);
+      this.w.stage.tweens.add({ targets: img, scale: full, duration: 320, ease: 'Back.easeOut' });
+      this.w.stage.tweens.add({
+        targets: img,
+        y: s.y - 9,
+        duration: 620,
+        yoyo: true,
+        repeat: -1,
+        delay: 320,
+        ease: 'Sine.easeInOut',
+      });
+      this.sprites.set(p.id, img);
+    }
+  }
+
+  override update(): void {
+    const f = this.w.focus();
+    for (const p of this.goal.pieces) {
+      if (this.collected.has(p.id)) continue;
+      if (dist(f, this.w.marker(p.spot)) > 1.45) continue;
+      this.collected.add(p.id);
+      const img = this.sprites.get(p.id);
+      if (img) {
+        this.w.stage.tweens.killTweensOf(img);
+        this.w.stage.tweens.add({
+          targets: img,
+          y: img.y - 54,
+          alpha: 0,
+          scale: img.scaleX * 1.4,
+          duration: 380,
+          ease: 'Quad.easeOut',
+          onComplete: () => img.destroy(),
+        });
+      }
+      this.sprites.delete(p.id);
+      const got = this.collected.size;
+      const total = this.goal.pieces.length;
+      sfx.play('jingle', 0.92 + got * 0.05);
+      // Celebratory little sparkle ring.
+      const s = gridToScreen(this.w.marker(p.spot).x, this.w.marker(p.spot).y);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const st = addBakedImage(this.w.stage, getBaked(MPROP.sparkle), s.x, s.y - 24).setDepth(
+          depthOf(this.w.marker(p.spot).x, this.w.marker(p.spot).y) + 90,
+        );
+        this.w.stage.tweens.add({
+          targets: st,
+          x: s.x + Math.cos(a) * 42,
+          y: s.y - 24 + Math.sin(a) * 26,
+          alpha: 0,
+          duration: 620,
+          onComplete: () => st.destroy(),
+        });
+      }
+      if (got === total) voice.say('nativity-all-found', { interrupt: true });
+      else if (got === total - 1) voice.say('nativity-one-left', { interrupt: true });
+      else if (got === Math.ceil(total / 2)) voice.say('nativity-halfway', { interrupt: true });
+      else voice.say('nativity-got-one', { interrupt: true });
+      this.c.notify({ type: 'collected', piece: p.id });
+      break;
+    }
+  }
+
+  hint(): Hint | null {
+    const f = this.w.focus();
+    const left = this.goal.pieces.filter((p) => !this.collected.has(p.id));
+    if (left.length === 0) return null;
+    left.sort((a, b) => dist(this.w.marker(a.spot), f) - dist(this.w.marker(b.spot), f));
+    return { at: this.w.marker(left[0]!.spot), line: 'hint-nativity' };
+  }
+
+  override end(): void {
+    for (const img of this.sprites.values()) {
+      this.w.stage.tweens.killTweensOf(img);
+      img.destroy();
+    }
+    this.sprites.clear();
+  }
+}
+
 /** Placeholder for goal types whose job spec isn't built yet: it hints at nothing. */
 export class NoopHandler extends GoalHandler {
   hint(): null {
@@ -830,6 +932,8 @@ export function makeHandler(goal: Goal, c: HandlerCtx): GoalHandler {
       return new InsideHandler(c, goal);
     case 'build':
       return new BuildHandler(c, goal.spot);
+    case 'collectSet':
+      return new CollectSetHandler(c, goal);
     default:
       return new NoopHandler(c);
   }

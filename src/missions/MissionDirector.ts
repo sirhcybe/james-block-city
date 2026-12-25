@@ -10,6 +10,7 @@ import {
   finaleOffer,
   rescueOffer,
   rescuesOpen,
+  specialOffer,
   type Goal,
   type Mission,
   type MissionEvent,
@@ -74,12 +75,15 @@ export class MissionDirector {
     this.abort();
     const def = this.w.state.missionDef(id);
     // Finale parts (and replays from another job) put on the right uniform first.
-    if (def.job !== this.w.state.job) this.w.forceJob(def.job);
+    // Special seasonal missions (e.g. Nativity) can be played in any uniform!
+    if (def.tier !== 'special' && def.job !== this.w.state.job) this.w.forceJob(def.job);
     this.run = this.w.state.startMission(id, this.w.now());
     // The boss hands over the uniform's hat on the job's first mission.
     const first = this.w.state.content.missions.find((m) => m.job === def.job);
-    if (first?.id === id) this.w.give(JOBS[def.job].gift);
-    const boss = this.w.townsperson(def.tier === 'rescue' ? 'lifeguard' : this.bossId());
+    if (def.tier !== 'special' && first?.id === id) this.w.give(JOBS[def.job].gift);
+    const boss = this.w.townsperson(
+      def.tier === 'special' ? 'pastor' : def.tier === 'rescue' ? 'lifeguard' : this.bossId(),
+    );
     boss?.setOffering(false);
     boss?.cheer();
     sfx.play('tada', 1.2, 0.6);
@@ -144,6 +148,9 @@ export class MissionDirector {
       voice.say(run.mission.voiceDone, { interrupt: true });
       scene.game.events.emit(EV.missionComplete, res);
     });
+    if (run.mission.id === 'nativity-mission') {
+      scene.game.events.emit(EV.nativitySetup);
+    }
     if (run.mission.id === 'finale-rebuild') {
       // The end of the story: a night-time parade, then play forever.
       scene.time.delayedCall(4500, () => scene.game.events.emit(EV.parade));
@@ -243,12 +250,19 @@ export class MissionDirector {
     return finaleOffer(this.w.state.content.missions, this.w.state.progress);
   }
 
-  /** Whether the director draws this townsperson's bubble (the job boss; the mayor in the finale). */
+  /** The special seasonal mission offered right now (spec 011), if any. */
+  special(): Mission | null {
+    if (this.run || this.cooldown > 0) return null;
+    return specialOffer(this.w.state.content.missions, this.w.state.progress);
+  }
+
+  /** Whether the director draws this townsperson's bubble. */
   ownsBubble(id: string): boolean {
     return (
       id === this.bossId() ||
       (id === 'mayor' && !!this.finale()) ||
-      (id === 'lifeguard' && this.rescuesOn())
+      (id === 'lifeguard' && this.rescuesOn()) ||
+      (id === 'pastor' && !!this.special())
     );
   }
 
@@ -294,6 +308,34 @@ export class MissionDirector {
   }
 
   private nearMayor = false;
+  private nearPastor = false;
+
+  /** The pastor offers the Christmas Nativity mission in front of the church (always open). */
+  private updatePastor(): void {
+    const pastor = this.w.townsperson('pastor');
+    if (!pastor) {
+      this.nearPastor = false;
+      return;
+    }
+    const sp = this.special();
+    if (sp) {
+      pastor.setBubble(getBaked(bubbleKey(sp.icon as IconName)));
+      pastor.setOffering(true);
+    } else {
+      pastor.setOffering(false);
+    }
+    const near =
+      Math.hypot(this.w.focus().x - pastor.pos.x, this.w.focus().y - pastor.pos.y) <
+      this.talkDist();
+    if (near && !this.nearPastor) {
+      if (sp) this.begin(sp.id);
+      else if (this.w.state.owns('nativity-done') && !this.run) {
+        pastor.cheer();
+        voice.say('pastor-after', { minGapMs: 8000 });
+      }
+    }
+    this.nearPastor = near;
+  }
 
   /** The mayor offers the finale parts once every job mission is done. */
   private updateMayor(): void {
@@ -314,6 +356,7 @@ export class MissionDirector {
   private updateBoss(): void {
     this.updateMayor();
     this.updateLifeguard();
+    this.updatePastor();
     const boss = this.w.townsperson(this.bossId());
     if (!boss) return;
     const next = this.offer();

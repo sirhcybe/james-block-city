@@ -374,6 +374,14 @@
     "ring-nw": {
       "gx": 2,
       "gy": 2
+    },
+    "nativity-spot-manger": {
+      "gx": 12.5,
+      "gy": 7.5
+    },
+    "nativity-spot-angel": {
+      "gx": 7.5,
+      "gy": 11.5
     }
   },
   "props": [

@@ -24,7 +24,18 @@ export const EV = {
   buildDone: 'build:done',
   /** Night tint on/off (the HUD draws it). */
   night: 'finale:night',
+  /** Nativity scene setup animation in front of the church (spec 011). */
+  nativitySetup: 'christmas:nativity-setup',
+  /** Cozy twilight starlight tint on/off during Nativity setup (spec 011). */
+  christmasGlow: 'christmas:glow',
+  /** One-tap shortcut button to jump straight to Church Square (spec 011). */
+  goToChurch: 'christmas:go-to-church',
 } as const;
+
+export interface NativityHud {
+  pieces: string[];
+  collected: string[];
+}
 
 /** What the HUD needs to draw this frame (written by CityScene). */
 export interface HudInfo {
@@ -40,6 +51,8 @@ export interface HudInfo {
    * (flags, fires, robbers) how many parts there are and how many are done.
    */
   mission: { goals: number; index: number; parts: number; partsDone: number } | null;
+  /** Active Nativity collection progress bar (spec 011), or null when not collecting. */
+  nativity: NativityHud | null;
 }
 
 export interface MinigameResult {

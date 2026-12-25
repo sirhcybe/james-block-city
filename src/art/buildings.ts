@@ -3,6 +3,7 @@ import { PALETTE } from '../config';
 import type { BuildingDef } from '../content/schema';
 import { darken, lighten } from './color';
 import { bakeParts, type BakedMeta, type Part } from './blocks';
+import { churchParts, snowRoofPart, XMAS, xmasTreeParts } from './christmas';
 import type { BlockGeom } from './isoShapes';
 import { facePoint, project } from './isoShapes';
 import { drawIcon } from './icons';
@@ -52,6 +53,7 @@ function windowsOn(
           u1: i + 0.8,
           z0: z0 + f + zLo,
           z1: z0 + f + zHi,
+          color: XMAS.warmWindow,
         });
       }
     }
@@ -63,10 +65,12 @@ function houseParts(b: BuildingDef): Part[] {
   const accent = PALETTE[b.color];
   const roofH = 0.3;
   const body: BlockGeom = { w: b.w, d: b.d, h: b.h - roofH };
+  const doorAt = Math.floor((b.w - 1) / 2);
   return [
     { type: 'block', ...body, color: PALETTE.buildingWhite },
-    ...windowsOn(body, Math.floor(body.h), 0, { doorAt: Math.floor((b.w - 1) / 2), door: accent }),
+    ...windowsOn(body, Math.floor(body.h), 0, { doorAt, door: accent }),
     { type: 'block', w: b.w, d: b.d, h: roofH, gz: body.h, color: accent },
+    snowRoofPart({ w: b.w, d: b.d, h: b.h }, { lights: true, wreath: true, doorAt }),
   ];
 }
 
@@ -78,6 +82,7 @@ function towerParts(b: BuildingDef): Part[] {
     { type: 'block', ...body, color: PALETTE.buildingWhite },
     ...windowsOn(body, Math.floor(body.h), 0, { tall: true, doorAt: 0, door: accent }),
     { type: 'block', w: b.w, d: b.d, h: roofH, gz: body.h, color: accent },
+    snowRoofPart({ w: b.w, d: b.d, h: b.h }, { lights: true }),
     {
       type: 'block',
       gx: b.w / 2 - 0.35,
@@ -87,6 +92,7 @@ function towerParts(b: BuildingDef): Part[] {
       d: 0.7,
       h: 0.45,
       color: darken(accent, 0.05),
+      top: XMAS.snow,
     },
   ];
 }
@@ -114,9 +120,14 @@ function cityHallParts(b: BuildingDef): Part[] {
       door: accent,
     }),
     { type: 'block', w: b.w, d: b.d, h: 0.25, gz: baseH, color: accent },
+    snowRoofPart(
+      { w: b.w, d: b.d, h: baseH + 0.25 },
+      { lights: true, wreath: true, doorAt: Math.floor(b.w / 2) },
+    ),
     { type: 'block', ...upper, color: PALETTE.buildingWhite },
     ...windowsOn(upper, 0, 0, {}),
     { type: 'block', ...upper, gz: upper.gz! + upper.h, h: 0.2, color: accent },
+    snowRoofPart({ ...upper, gz: upper.gz! + upper.h, h: 0.2 }),
     // Flag pole + flag on top (picture, no text).
     {
       type: 'custom',
@@ -155,7 +166,7 @@ function fountainParts(b: BuildingDef): Part[] {
       d: b.d,
       h: b.h,
       color: PALETTE.buildingWhite,
-      top: PALETTE.water,
+      top: XMAS.winterWater,
       bevel: 7,
     },
     {
@@ -177,7 +188,7 @@ function fountainParts(b: BuildingDef): Part[] {
       d: 0.8,
       h: 0.15,
       color: PALETTE.buildingWhite,
-      top: lighten(PALETTE.water, 0.2),
+      top: XMAS.snow,
       bevel: 3,
     },
     {
@@ -209,22 +220,7 @@ function fountainParts(b: BuildingDef): Part[] {
 }
 
 function treeParts(b: BuildingDef): Part[] {
-  const leaf = PALETTE[b.color];
-  return [
-    { type: 'block', gx: 0.38, gy: 0.38, w: 0.24, d: 0.24, h: 0.7, color: PALETTE.trunk, bevel: 1 },
-    { type: 'block', gx: 0.1, gy: 0.1, gz: 0.55, w: 0.8, d: 0.8, h: 0.95, color: leaf, bevel: 6 },
-    {
-      type: 'block',
-      gx: 0.25,
-      gy: 0.25,
-      gz: 1.5,
-      w: 0.5,
-      d: 0.5,
-      h: 0.45,
-      color: lighten(leaf, 0.08),
-      bevel: 4,
-    },
-  ];
+  return xmasTreeParts(b, false);
 }
 
 function policeParts(b: BuildingDef): Part[] {
@@ -329,6 +325,7 @@ function timeoutParts(b: BuildingDef): Part[] {
           u1: i + 0.75,
           z0: f + 0.3,
           z1: f + 0.8,
+          color: XMAS.warmWindow,
         });
     }
   }
@@ -343,6 +340,7 @@ function timeoutParts(b: BuildingDef): Part[] {
     color: PALETTE.policeBlue,
   });
   parts.push({ type: 'block', w: b.w, d: b.d, h: roofH, gz: body.h, color: PALETTE.policeBlue });
+  parts.push(snowRoofPart({ w: b.w, d: b.d, h: b.h }, { lights: true }));
   const top = project(b.w / 2, b.d / 2, b.h, 1);
   parts.push({
     type: 'custom',
@@ -403,7 +401,7 @@ function shopParts(b: BuildingDef): Part[] {
         for (let i = 0; i < n; i++) {
           const u0 = 0.06 + (i / n) * (b.w - 0.12);
           const u1 = 0.06 + ((i + 1) / n) * (b.w - 0.12);
-          g.fillStyle(i % 2 ? 0xffffff : PALETTE.fireRed, 1);
+          g.fillStyle(i % 2 ? XMAS.snow : XMAS.hollyRed, 1);
           g.fillPoints(
             [hi(u0), hi(u1), lo(u1), lo(u0)].map((p) => ({ x: p.x + ox, y: p.y + oy })),
             true,
@@ -435,6 +433,7 @@ function skyscraperParts(b: BuildingDef): Part[] {
     { type: 'block', ...body, color: PALETTE.buildingWhite },
     ...windowsOn(body, Math.floor(body.h), 0, { tall: true, doorAt: 0, door: accent }),
     { type: 'block', w: b.w, d: b.d, h: roofH, gz: body.h, color: accent },
+    snowRoofPart({ w: b.w, d: b.d, h: b.h }, { lights: true }),
   ];
   if (b.h >= 12) {
     const top = project(b.w / 2, b.d / 2, b.h, 1);
@@ -488,9 +487,28 @@ function fireStationParts(b: BuildingDef): Part[] {
       z1: 1.2,
       color: 0xd9dce3,
     },
-    { type: 'window', block: body, face: 'right', u0: 0.4, u1: 0.9, z0: 1.4, z1: 1.9 },
-    { type: 'window', block: body, face: 'right', u0: 1.1, u1: 1.6, z0: 1.4, z1: 1.9 },
+    {
+      type: 'window',
+      block: body,
+      face: 'right',
+      u0: 0.4,
+      u1: 0.9,
+      z0: 1.4,
+      z1: 1.9,
+      color: XMAS.warmWindow,
+    },
+    {
+      type: 'window',
+      block: body,
+      face: 'right',
+      u0: 1.1,
+      u1: 1.6,
+      z0: 1.4,
+      z1: 1.9,
+      color: XMAS.warmWindow,
+    },
     { type: 'block', w: b.w, d: b.d, h: 0.3, gz: body.h, color: PALETTE.buildingWhite },
+    snowRoofPart({ w: b.w, d: b.d, h: b.h }, { lights: true }),
     {
       type: 'custom',
       bounds: [],
@@ -912,6 +930,7 @@ function rockParts(b: BuildingDef): Part[] {
       d: 0.28,
       h: b.h * 0.2,
       color: lighten(c, 0.16),
+      top: XMAS.snow,
       bevel: 3,
     },
   ];
@@ -1028,6 +1047,10 @@ export function buildingParts(b: BuildingDef): Part[] {
       return libraryParts(b);
     case 'garden':
       return gardenParts(b);
+    case 'church':
+      return churchParts(b);
+    case 'xmastree':
+      return xmasTreeParts(b, true);
   }
 }
 

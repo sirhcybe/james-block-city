@@ -9,6 +9,8 @@ import { groundTiles } from '../art/ground';
 import type { IconName } from '../art/icons';
 import { iconKey } from '../art/menu';
 import { bubbleKey, MPROP, padKey } from '../art/missionProps';
+import { XMAS } from '../art/christmas';
+import { NATIVITY_OUTLINE_KEY, nativityPropKey } from '../art/nativity';
 import { RESCUE_BOAT, SEA } from '../art/boats';
 import { PROP } from '../art/props';
 import { RS, WT } from '../art/renderScale';
@@ -149,6 +151,7 @@ const TOWNSPEOPLE: Record<string, string> = {
   'kite-kid': 'parkKid',
   gardener: 'gardener',
   'pet-shop': 'petKeeper',
+  pastor: 'pastor',
 };
 
 /** What each errand's giver says when it is offered. */
@@ -225,6 +228,9 @@ export class CityScene extends Phaser.Scene implements MissionWorld {
   private ground: Phaser.GameObjects.Image[] = [];
   private cullT = 0;
   private stationImgs: Phaser.GameObjects.Image[] = [];
+  private nativityOutline: Phaser.GameObjects.Image | null = null;
+  private nativityImgs: Phaser.GameObjects.Image[] = [];
+  private nativityBuilt = false;
   /** Builder build spots by id (spec 005). */
   readonly sites = new Map<string, BuildSite>();
   private blastAim: string | null = null;
@@ -808,7 +814,7 @@ export class CityScene extends Phaser.Scene implements MissionWorld {
     this.spraying = null;
 
     const cam = this.cameras.main;
-    cam.setZoom(RS * WORLD_ZOOM).setBackgroundColor(PALETTE.water);
+    cam.setZoom(RS * WORLD_ZOOM).setBackgroundColor(XMAS.winterWater);
 
     // The sea: one tile of wave marks that follows the camera and drifts (cheap on a real GPU, any
     // map size). Skipped when the browser draws in software (no GPU): there a full-screen layer
@@ -1026,6 +1032,24 @@ export class CityScene extends Phaser.Scene implements MissionWorld {
     }
     for (const w of this.map.walkers) this.walkers.push(new Pedestrian(this, w, w.look));
 
+    // Church Square Nativity courtyard (spec 011): permanent display if done, else subtle outline.
+    this.nativityOutline = null;
+    this.nativityImgs = [];
+    this.nativityBuilt = false;
+    if (this.hasMarker('nativity-center')) {
+      if (this.state.owns('nativity-done')) this.spawnNativity(false);
+      else {
+        const nc = this.marker('nativity-center');
+        const p = gridToScreen(nc.x, nc.y);
+        this.nativityOutline = addBakedImage(
+          this,
+          getBaked(NATIVITY_OUTLINE_KEY),
+          p.x,
+          p.y,
+        ).setDepth(-999_986);
+      }
+    }
+
     // Camera: follow softly, clamp to the island.
     const left = gridToScreen(0, this.map.height);
     const right = gridToScreen(this.map.width, 0);
@@ -1048,12 +1072,16 @@ export class CityScene extends Phaser.Scene implements MissionWorld {
     this.game.events.on(EV.interiorDone, this.onInteriorDone, this);
     this.game.events.on(EV.parade, this.parade, this);
     this.game.events.on(EV.buildDone, this.onBuildDone, this);
+    this.game.events.on(EV.nativitySetup, this.setupNativity, this);
+    this.game.events.on(EV.goToChurch, this.goToChurch, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.game.events.off(EV.minigameComplete, this.onMinigameComplete, this);
       this.game.events.off(EV.menuClosed, this.onMenuClosed, this);
       this.game.events.off(EV.interiorDone, this.onInteriorDone, this);
       this.game.events.off(EV.parade, this.parade, this);
       this.game.events.off(EV.buildDone, this.onBuildDone, this);
+      this.game.events.off(EV.nativitySetup, this.setupNativity, this);
+      this.game.events.off(EV.goToChurch, this.goToChurch, this);
       this.scene.stop('Hud');
     });
     this.scene.launch('Hud');
@@ -1436,6 +1464,7 @@ export class CityScene extends Phaser.Scene implements MissionWorld {
       if (id === this.director.bossId() && (this.director.offer() || !showing.has(id))) continue;
       if (id === 'mayor' && this.director.finale()) continue;
       if (id === 'lifeguard') continue; // the director draws the lifeguard's bubble
+      if (id === 'pastor' && this.director.special()) continue;
       const icon = showing.get(id);
       if (icon) {
         p.setBubble(getBaked(bubbleKey(icon)));
@@ -2077,6 +2106,13 @@ export class CityScene extends Phaser.Scene implements MissionWorld {
             partsDone: parts ? run.parts.size : 0,
           }
         : null,
+      nativity:
+        run?.goal?.type === 'collectSet'
+          ? {
+              pieces: run.goal.pieces.map((p) => p.id),
+              collected: [...run.parts],
+            }
+          : null,
     };
     this.registry.set(HUD_INFO_KEY, info);
   }
@@ -2159,7 +2195,129 @@ export class CityScene extends Phaser.Scene implements MissionWorld {
       boat: this.boat ? { ...this.boat.pos, speed: this.boat.model.speed } : null,
       lifeguard: this.director.rescue()?.id ?? null,
       riddenSpeed: riding?.vehicle.driver.speed ?? 0,
+      nativityDone: this.state.owns('nativity-done'),
+      nativitySetupCount: this.nativityImgs.length,
+      nativityCollected: run?.goal?.type === 'collectSet' ? [...run.parts] : [],
     };
+  }
+
+  /** Jump straight to Church Square in front of the church (one-tap festive button). */
+  goToChurch(): void {
+    if (!this.hasMarker('church-visit')) return;
+    if (this.mode === 'car') this.exitCar();
+    const at = this.marker('church-visit');
+    this.player.cancelPath();
+    this.player.pos = { x: at.x, y: at.y };
+    this.target.setVisible(false);
+    const w = gridToScreen(at.x, at.y - 1.2);
+    this.cameras.main.centerOn(w.x, w.y);
+    sfx.play('jingle', 1);
+    voice.say(this.state.owns('nativity-done') ? 'pastor-after' : 'church-welcome', {
+      interrupt: true,
+    });
+  }
+
+  /** Complete the Nativity mission: animate the whole scene into place under a warm starlight glow! */
+  setupNativity(): void {
+    this.state.give('nativity-done');
+    this.state.save.flush();
+    if (this.nativityOutline) {
+      const mat = this.nativityOutline;
+      this.nativityOutline = null;
+      this.tweens.add({
+        targets: mat,
+        alpha: 0,
+        duration: 400,
+        onComplete: () => mat.destroy(),
+      });
+    }
+    this.game.events.emit(EV.christmasGlow, true);
+    this.spawnNativity(true);
+    this.people.get('pastor')?.cheer();
+    this.time.delayedCall(10_000, () => {
+      this.game.events.emit(EV.christmasGlow, false);
+    });
+  }
+
+  /** Place all pieces of the Nativity scene right in front of the church. */
+  private spawnNativity(animate: boolean): void {
+    if (this.nativityBuilt || !this.hasMarker('nativity-center')) return;
+    this.nativityBuilt = true;
+    const nc = this.marker('nativity-center');
+    const c = gridToScreen(nc.x, nc.y);
+    const baseDepth = depthOf(nc.x, nc.y + 1.4) + 80;
+    const pieces: { key: string; dx: number; dy: number; dz: number; d: number; delay: number }[] =
+      [
+        { key: 'stableBack', dx: 0, dy: 0, dz: 0, d: -20, delay: 0 },
+        { key: 'manger', dx: 0, dy: 0.1, dz: 0, d: 12, delay: 220 },
+        { key: 'mary', dx: -0.62, dy: 0.0, dz: 0, d: 6, delay: 440 },
+        { key: 'joseph', dx: 0.62, dy: 0.0, dz: 0, d: 6, delay: 660 },
+        { key: 'shepherd', dx: -1.18, dy: 0.15, dz: 0, d: 8, delay: 880 },
+        { key: 'lamb', dx: -0.92, dy: 0.42, dz: 0, d: 14, delay: 1100 },
+        { key: 'donkey', dx: 0.92, dy: -0.18, dz: 0, d: 2, delay: 1240 },
+        { key: 'wisemen', dx: 1.05, dy: 0.36, dz: 0, d: 16, delay: 1460 },
+        { key: 'stableRoof', dx: 0, dy: 0, dz: 0, d: 20, delay: 1700 },
+        { key: 'angel', dx: -0.5, dy: 0.15, dz: 2.15, d: 35, delay: 1960 },
+        { key: 'bethlehemStar', dx: 0, dy: 0, dz: 3.15, d: 45, delay: 2240 },
+      ];
+    for (const p of pieces) {
+      const pt = gridToScreen(nc.x + p.dx, nc.y + p.dy, p.dz);
+      const img = addBakedImage(this, getBaked(nativityPropKey(p.key)), pt.x, pt.y).setDepth(
+        baseDepth + p.d,
+      );
+      this.nativityImgs.push(img);
+      const fullX = img.scaleX;
+      const fullY = img.scaleY;
+      const finishLoops = () => {
+        if (p.key === 'angel') {
+          this.tweens.add({
+            targets: img,
+            y: pt.y - 7,
+            duration: 950,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+        } else if (p.key === 'bethlehemStar') {
+          this.tweens.add({
+            targets: img,
+            scaleX: fullX * 1.15,
+            scaleY: fullY * 1.15,
+            duration: 800,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut',
+          });
+        }
+      };
+      if (animate) {
+        img.setScale(0);
+        this.time.delayedCall(p.delay, () => {
+          if (!img.active) return;
+          sfx.play('jingle', 0.9 + p.delay / 4500, 0.75);
+          this.tweens.add({
+            targets: img,
+            scaleX: fullX,
+            scaleY: fullY,
+            duration: 380,
+            ease: 'Back.easeOut',
+            onComplete: finishLoops,
+          });
+          if (p.key === 'bethlehemStar' || p.key === 'manger') {
+            this.sparkleAt({ x: nc.x + p.dx, y: nc.y + p.dy });
+          }
+        });
+      } else {
+        finishLoops();
+      }
+    }
+    if (animate) {
+      this.cameras.main.pan(c.x, c.y - 36, 700, 'Sine.easeInOut');
+      this.time.delayedCall(3400, () => {
+        if (this.mode === 'foot')
+          this.cameras.main.startFollow(this.playerImg, false, CAMERA_LERP, CAMERA_LERP);
+      });
+    }
   }
 
   /** Test hook: a build spot is built right now (as if Build It! had been finished earlier). */
