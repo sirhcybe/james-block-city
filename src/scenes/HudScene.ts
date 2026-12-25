@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio/sfx';
-import { ACTION_SIZE, COIN_SIZE, HUD, SIREN_SIZE, UNIFORM_SIZE } from '../art/hud';
+import { ACTION_SIZE, CHURCH_BTN_SIZE, COIN_SIZE, HUD, SIREN_SIZE, UNIFORM_SIZE } from '../art/hud';
+import type { IconName } from '../art/icons';
+import { iconKey } from '../art/menu';
 import { RS } from '../art/renderScale';
 import { UI } from '../art/ui';
 import { GAME_H, GAME_W } from '../config';
@@ -15,11 +17,13 @@ import {
   OPEN_JOBS_KEY,
   STATE_KEY,
   type HudInfo,
+  type NativityHud,
 } from './keys';
 
 const ACTION_POS = { x: GAME_W - 110, y: GAME_H - 110 };
 const SIREN_POS = { x: GAME_W - 110, y: GAME_H - 270 };
 const UNIFORM_POS = { x: GAME_W - 80, y: 70 };
+const CHURCH_POS = { x: GAME_W - 210, y: 76 };
 /** The objective arrow keeps clear of the coin counter and the buttons. */
 const ARROW_MARGIN = { left: 70, right: 230, top: 120, bottom: 70 };
 
@@ -40,6 +44,17 @@ export class HudScene extends Phaser.Scene {
   private arrow!: Phaser.GameObjects.Image;
   private badges: Phaser.GameObjects.Image[] = [];
   private uniform!: Phaser.GameObjects.Image;
+  private churchBtn!: Phaser.GameObjects.Image;
+  private flakes: { img: Phaser.GameObjects.Image; speed: number; sway: number; phase: number }[] =
+    [];
+  private nativitySlots: {
+    id: string;
+    bg: Phaser.GameObjects.Image;
+    icon: Phaser.GameObjects.Image;
+    got: boolean;
+  }[] = [];
+  private nativityBar: Phaser.GameObjects.Graphics | null = null;
+  private lastNativityKey = '';
   private state!: GameState;
   private shownCoins = 0;
   private lastAction: HudInfo['action'] | null = null;
@@ -115,6 +130,42 @@ export class HudScene extends Phaser.Scene {
       this.press(this.uniform);
       (this.registry.get(OPEN_JOBS_KEY) as (() => void) | undefined)?.();
     });
+    // Festive Church shortcut button (spec 011): one tap takes you straight to Church Square!
+    this.churchBtn = this.add
+      .image(CHURCH_POS.x, CHURCH_POS.y, HUD.churchBtn)
+      .setScale(1 / RS)
+      .setInteractive(this.circleHit(CHURCH_BTN_SIZE), Phaser.Geom.Circle.Contains);
+    this.churchBtn.setName('church-btn');
+    this.churchBtn.on('pointerdown', () => {
+      this.press(this.churchBtn);
+      this.game.events.emit(EV.goToChurch);
+    });
+    this.tweens.add({
+      targets: this.churchBtn,
+      scale: { from: 1 / RS, to: 1.07 / RS },
+      duration: 900,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
+    // Lightweight pooled falling snowflakes across the screen (behind HUD buttons).
+    this.flakes = [];
+    for (let i = 0; i < 38; i++) {
+      const img = this.add
+        .image(Math.random() * GAME_W, Math.random() * GAME_H, HUD.snow)
+        .setScale((0.45 + Math.random() * 0.65) / RS)
+        .setAlpha(0.5 + Math.random() * 0.35)
+        .setDepth(-5);
+      this.flakes.push({
+        img,
+        speed: 26 + Math.random() * 34,
+        sway: 12 + Math.random() * 18,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+    this.nativitySlots = [];
+    this.lastNativityKey = '';
 
     // The world ignores pointers that land on these buttons.
     this.registry.set(HUD_HIT_KEY, (x: number, y: number) => {
@@ -122,7 +173,8 @@ export class HudScene extends Phaser.Scene {
       return (
         near(ACTION_POS, ACTION_SIZE / 2 + 6) ||
         (this.siren.visible && near(SIREN_POS, SIREN_SIZE / 2 + 6)) ||
-        (this.uniform.visible && near(UNIFORM_POS, UNIFORM_SIZE / 2 + 6))
+        (this.uniform.visible && near(UNIFORM_POS, UNIFORM_SIZE / 2 + 6)) ||
+        (this.churchBtn.visible && near(CHURCH_POS, CHURCH_BTN_SIZE / 2 + 6))
       );
     });
 
@@ -185,8 +237,28 @@ export class HudScene extends Phaser.Scene {
         else this.tweens.add({ targets: l, fillAlpha: 0, duration: 800 });
       }
     };
+    const onGlow = (on: boolean) => {
+      this.tweens.add({ targets: night, fillAlpha: on ? 0.36 : 0, duration: 1200 });
+      for (const l of lights) {
+        this.tweens.killTweensOf(l);
+        if (on)
+          this.tweens.add({
+            targets: l,
+            fillAlpha: { from: 0.25, to: 0.98 },
+            duration: 420 + Math.random() * 750,
+            yoyo: true,
+            repeat: -1,
+            delay: Math.random() * 1000,
+          });
+        else this.tweens.add({ targets: l, fillAlpha: 0, duration: 800 });
+      }
+    };
     this.game.events.on(EV.night, onNight);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.game.events.off(EV.night, onNight));
+    this.game.events.on(EV.christmasGlow, onGlow);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.game.events.off(EV.night, onNight);
+      this.game.events.off(EV.christmasGlow, onGlow);
+    });
     this.game.events.on(EV.missionComplete, onMission);
     this.game.events.on(EV.badge, onBadge);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -413,7 +485,68 @@ export class HudScene extends Phaser.Scene {
     }
   }
 
-  update(): void {
+  private syncNativity(data: NativityHud | null): void {
+    const key = data ? data.pieces.join(',') : '';
+    if (key !== this.lastNativityKey) {
+      this.lastNativityKey = key;
+      this.nativityBar?.destroy();
+      this.nativityBar = null;
+      for (const s of this.nativitySlots) {
+        s.bg.destroy();
+        s.icon.destroy();
+      }
+      this.nativitySlots = [];
+      if (data) {
+        const gap = 60;
+        const startX = GAME_W / 2 - ((data.pieces.length - 1) * gap) / 2;
+        const barW = data.pieces.length * gap + 18;
+        this.nativityBar = this.add.graphics().setDepth(-1);
+        this.nativityBar.fillStyle(0x1b243b, 0.52);
+        this.nativityBar.fillRoundedRect(GAME_W / 2 - barW / 2, 16, barW, 72, 36);
+        this.nativityBar.lineStyle(3, 0xffd23f, 0.85);
+        this.nativityBar.strokeRoundedRect(GAME_W / 2 - barW / 2, 16, barW, 72, 36);
+        data.pieces.forEach((id, i) => {
+          const x = startX + i * gap;
+          const y = 52;
+          const bg = this.add.image(x, y, HUD.nativitySlot).setScale(1 / RS);
+          const icon = this.add
+            .image(x, y, iconKey(id as IconName))
+            .setScale(0.36 / RS)
+            .setAlpha(0.32);
+          this.nativitySlots.push({ id, bg, icon, got: false });
+        });
+      }
+    }
+    if (!data) return;
+    for (const slot of this.nativitySlots) {
+      const got = data.collected.includes(slot.id);
+      if (got && !slot.got) {
+        slot.got = true;
+        slot.icon.setAlpha(1);
+        this.tweens.add({
+          targets: slot.icon,
+          scale: { from: 0.56 / RS, to: 0.38 / RS },
+          duration: 300,
+          ease: 'Back.easeOut',
+        });
+      }
+    }
+  }
+
+  update(time: number, delta: number): void {
+    const dt = Math.min(delta, 50) / 1000;
+    const t = time / 1000;
+    for (const f of this.flakes) {
+      f.img.y += f.speed * dt;
+      f.img.x += Math.sin(t + f.phase) * f.sway * dt;
+      if (f.img.y > GAME_H + 12) {
+        f.img.y = -12;
+        f.img.x = Math.random() * GAME_W;
+      }
+      if (f.img.x < -12) f.img.x = GAME_W + 12;
+      if (f.img.x > GAME_W + 12) f.img.x = -12;
+    }
+
     const info = this.registry.get(HUD_INFO_KEY) as HudInfo | undefined;
     const js = this.mapper()?.joystick;
     const show = !!js?.active;
@@ -454,7 +587,8 @@ export class HudScene extends Phaser.Scene {
     this.uniform.setVisible(this.state.progress.badges.length >= 3);
     this.siren.setTexture(info.sirenOn ? HUD.sirenOn : HUD.siren);
 
-    this.drawTracker(info.mission);
+    this.drawTracker(info.nativity ? null : info.mission);
+    this.syncNativity(info.nativity);
 
     const donuts = info.donuts > 0;
     this.donutIcon.setVisible(donuts);

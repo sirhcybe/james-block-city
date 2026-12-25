@@ -1,0 +1,200 @@
+{
+  "id": "church",
+  "width": 19,
+  "height": 14,
+  "legend": {
+    "g": "grass",
+    "r": "road",
+    "s": "sidewalk",
+    "p": "plaza",
+    "k": "path",
+    "w": "water"
+  },
+  "tiles": [
+    "pgggggggggggggggggg",
+    "rrrrrrrrrrrrrrrrrgg",
+    "rrrrrrrrrrrrrrrrrgg",
+    "pssssssssssssssrrgg",
+    "psppppppppppppsrrgg",
+    "psppppppppppppsrrgg",
+    "psppppppppppppsrrgg",
+    "psppppppppppppsrrgg",
+    "psppppppppppppsrrgg",
+    "psppppppppppppsrrgg",
+    "pssssssssssssssrrgg",
+    "rrrrrrrrrrrrrrrrrgg",
+    "rrrrrrrrrrrrrrrrrgg",
+    "ggggggggggggggggggg"
+  ],
+  "spawn": {
+    "gx": 8.0,
+    "gy": 10.5
+  },
+  "markers": {
+    "pastor": {
+      "gx": 5.0,
+      "gy": 8.6
+    },
+    "church-visit": {
+      "gx": 8.0,
+      "gy": 10.5
+    },
+    "nativity-center": {
+      "gx": 8.0,
+      "gy": 8.4
+    },
+    "nativity-spot-star": {
+      "gx": 12.0,
+      "gy": 7.8
+    }
+  },
+  "buildings": [
+    {
+      "id": "church",
+      "kind": "church",
+      "gx": 6,
+      "gy": 4,
+      "w": 4,
+      "d": 3,
+      "h": 3.5,
+      "color": "fireRed"
+    },
+    {
+      "id": "church-tree-w",
+      "kind": "xmastree",
+      "gx": 3,
+      "gy": 4,
+      "w": 1,
+      "d": 1,
+      "h": 3,
+      "color": "leaf"
+    },
+    {
+      "id": "church-tree-e",
+      "kind": "xmastree",
+      "gx": 12,
+      "gy": 4,
+      "w": 1,
+      "d": 1,
+      "h": 3,
+      "color": "leaf"
+    },
+    {
+      "id": "church-tree-sw",
+      "kind": "tree",
+      "gx": 2,
+      "gy": 9,
+      "w": 1,
+      "d": 1,
+      "h": 2,
+      "color": "leaf"
+    },
+    {
+      "id": "church-tree-se",
+      "kind": "tree",
+      "gx": 13,
+      "gy": 9,
+      "w": 1,
+      "d": 1,
+      "h": 2,
+      "color": "leaf"
+    },
+    {
+      "id": "church-tree-edge-n",
+      "kind": "tree",
+      "gx": 17,
+      "gy": 4,
+      "w": 1,
+      "d": 1,
+      "h": 2,
+      "color": "leaf"
+    },
+    {
+      "id": "church-tree-edge-s",
+      "kind": "tree",
+      "gx": 17,
+      "gy": 9,
+      "w": 1,
+      "d": 1,
+      "h": 2,
+      "color": "leaf"
+    }
+  ],
+  "props": [
+    {
+      "id": "church-bush-w",
+      "kind": "bush",
+      "gx": 3.5,
+      "gy": 6.5
+    },
+    {
+      "id": "church-bush-e",
+      "kind": "bush",
+      "gx": 12.5,
+      "gy": 6.5
+    },
+    {
+      "id": "church-lamp-w",
+      "kind": "lamp",
+      "gx": 1.5,
+      "gy": 10.5
+    },
+    {
+      "id": "church-lamp-e",
+      "kind": "lamp",
+      "gx": 14.5,
+      "gy": 10.5
+    },
+    {
+      "id": "church-bench-w",
+      "kind": "bench",
+      "gx": 4.5,
+      "gy": 10.7
+    },
+    {
+      "id": "church-bench-e",
+      "kind": "bench",
+      "gx": 11.5,
+      "gy": 10.7
+    },
+    {
+      "id": "church-planter-w",
+      "kind": "planter",
+      "gx": 1.5,
+      "gy": 3.5
+    },
+    {
+      "id": "church-planter-e",
+      "kind": "planter",
+      "gx": 14.5,
+      "gy": 3.5
+    },
+    {
+      "id": "church-cone-w",
+      "kind": "cone",
+      "gx": 1.5,
+      "gy": 9.5
+    },
+    {
+      "id": "church-cone-e",
+      "kind": "cone",
+      "gx": 14.5,
+      "gy": 9.5
+    }
+  ],
+  "walkers": [
+    {
+      "id": "walker-ch1",
+      "look": "walkerRed",
+      "from": {
+        "gx": 3.0,
+        "gy": 10.2
+      },
+      "to": {
+        "gx": 13.0,
+        "gy": 10.2
+      }
+    }
+  ],
+  "perches": []
+}

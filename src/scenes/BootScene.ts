@@ -8,6 +8,7 @@ import { bakeGround } from '../art/ground';
 import { bakeHud } from '../art/hud';
 import { bakeMinigameArt } from '../art/minigame';
 import { bakeProps } from '../art/props';
+import { bakeNativityArt } from '../art/nativity';
 import { bakeSeaArt } from '../art/boats';
 import { bakeUi } from '../art/ui';
 import { bakeMenuArt } from '../art/menu';
@@ -60,6 +61,7 @@ export class BootScene extends Phaser.Scene {
     for (const v of ALL_VEHICLES) bakeVehicle(this, v);
     bakeProps(this);
     bakeMissionProps(this);
+    bakeNativityArt(this);
     bakeSeaArt(this);
     bakeMenuArt(this);
     bakeUi(this);

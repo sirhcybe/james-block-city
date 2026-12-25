@@ -35,7 +35,7 @@ const progress = (p: Partial<Progress> = {}): Progress => ({
   ...p,
 });
 const cop = content.missions.filter(
-  (m) => m.job === 'cop' && m.tier !== 'finale' && m.tier !== 'rescue',
+  (m) => m.job === 'cop' && m.tier !== 'finale' && m.tier !== 'rescue' && m.tier !== 'special',
 );
 
 describe('Cop missions content (spec 003)', () => {

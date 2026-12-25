@@ -102,6 +102,15 @@ const ALL_ICONS: IconName[] = [
   'ball',
   'kite',
   'carrot',
+  'church',
+  'manger',
+  'mary',
+  'joseph',
+  'wisemen',
+  'shepherd',
+  'lamb',
+  'angel',
+  'bethlehemStar',
 ];
 
 function roundButton(

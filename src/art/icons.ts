@@ -1,6 +1,8 @@
 import type Phaser from 'phaser';
 import { PALETTE } from '../config';
 import { darken, lighten } from './color';
+import { XMAS } from './christmas';
+import { drawNativityIcon } from './nativity';
 import { drawCoin, drawDonut, drawStar } from './shapes2d';
 
 /**
@@ -84,7 +86,16 @@ export type IconName =
   | 'retry'
   | 'ball'
   | 'kite'
-  | 'carrot';
+  | 'carrot'
+  | 'church'
+  | 'manger'
+  | 'mary'
+  | 'joseph'
+  | 'wisemen'
+  | 'shepherd'
+  | 'lamb'
+  | 'angel'
+  | 'bethlehemStar';
 
 type G = Phaser.GameObjects.Graphics;
 type Pt = readonly [number, number];
@@ -1582,5 +1593,40 @@ export function drawIcon(g: G, name: IconName, x: number, y: number, r: number, 
       );
       return;
     }
+    case 'church': {
+      // Little festive church with crimson snow-capped steeple and golden cross (spec 011).
+      p.seg(0, -0.54, 0, -0.94, 0.14, XMAS.gold);
+      p.seg(-0.18, -0.78, 0.18, -0.78, 0.14, XMAS.gold);
+      p.poly(
+        [
+          [-0.24, -0.26],
+          [0.24, -0.26],
+          [0, -0.58],
+        ],
+        XMAS.roofCrimson,
+      );
+      p.rect(-0.56, 0.08, 1.12, 0.78, PALETTE.buildingWhite, 0.04);
+      p.poly(
+        [
+          [-0.72, 0.12],
+          [0, -0.28],
+          [0.72, 0.12],
+        ],
+        XMAS.snow,
+      );
+      p.rect(-0.18, 0.42, 0.36, 0.44, XMAS.wood, 0.08);
+      p.circle(0, 0.22, 0.11, XMAS.warmWindow, 0.6);
+      return;
+    }
+    case 'manger':
+    case 'mary':
+    case 'joseph':
+    case 'wisemen':
+    case 'shepherd':
+    case 'lamb':
+    case 'angel':
+    case 'bethlehemStar':
+      drawNativityIcon(g, name, x, y, r, s);
+      return;
   }
 }

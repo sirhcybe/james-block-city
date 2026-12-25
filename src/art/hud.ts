@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { PALETTE } from '../config';
 import { darken, lighten } from './color';
+import { XMAS } from './christmas';
 import { drawCoin, drawDonut, drawStar } from './shapes2d';
 import { drawIcon } from './icons';
 import { bakeIcon } from './ui';
@@ -24,6 +25,9 @@ export const HUD = {
   uniform: 'hud-uniform',
   badgeSlot: 'hud-badge-slot',
   badge: (job: string) => `hud-badge-${job}`,
+  churchBtn: 'hud-church-btn',
+  snow: 'fx-snow',
+  nativitySlot: 'hud-nativity-slot',
 } as const;
 
 export const ACTION_SIZE = 150;
@@ -31,6 +35,8 @@ export const SIREN_SIZE = 110;
 export const COIN_SIZE = 56;
 /** Quick-change uniform button (top-right, with all three badges). */
 export const UNIFORM_SIZE = 96;
+/** Festive Church shortcut button (top-right, ≥ 64 CSS px even on Pixel 7 landscape). */
+export const CHURCH_BTN_SIZE = 112;
 
 function roundButton(
   g: Phaser.GameObjects.Graphics,
@@ -226,6 +232,22 @@ export function bakeHud(scene: Phaser.Scene): void {
   bakeIcon(scene, HUD.uniform, UNIFORM_SIZE + 8, UNIFORM_SIZE + 14, (g, s) => {
     const c = roundButton(g, UNIFORM_SIZE, 0xf3e3c0, s);
     drawIcon(g, 'uniforms', c, c, 34 * s, s * 1.2);
+  });
+  bakeIcon(scene, HUD.churchBtn, CHURCH_BTN_SIZE + 8, CHURCH_BTN_SIZE + 14, (g, s) => {
+    const c = roundButton(g, CHURCH_BTN_SIZE, XMAS.hollyRed, s);
+    g.lineStyle(3 * s, XMAS.gold, 0.9);
+    g.strokeCircle(c, c, (CHURCH_BTN_SIZE / 2 - 7) * s);
+    drawIcon(g, 'church', c, c + 2 * s, 32 * s, s * 1.15);
+  });
+  bakeIcon(scene, HUD.snow, 16, 16, (g, s) => {
+    g.fillStyle(0xffffff, 0.92);
+    g.fillCircle(8 * s, 8 * s, 5.5 * s);
+  });
+  bakeIcon(scene, HUD.nativitySlot, 54, 54, (g, s) => {
+    g.fillStyle(0xffffff, 0.88);
+    g.lineStyle(3 * s, PALETTE.outline, 1);
+    g.fillCircle(27 * s, 27 * s, 23 * s);
+    g.strokeCircle(27 * s, 27 * s, 23 * s);
   });
   bakeIcon(scene, HUD.badgeSlot, 64, 64, (g, s) => {
     g.lineStyle(3 * s, 0xffffff, 0.6);

@@ -173,6 +173,18 @@ export const PRESETS = {
     p_env_decay: 0.14,
     p_freq_ramp: -0.3,
   },
+  jingle: {
+    wave_type: 2,
+    p_base_freq: 0.68,
+    p_env_attack: 0.01,
+    p_env_sustain: 0.08,
+    p_env_decay: 0.28,
+    p_arp_mod: 0.42,
+    p_arp_speed: 0.65,
+    p_vib_strength: 0.18,
+    p_vib_speed: 0.7,
+    sound_vol: 0.28,
+  },
 } satisfies Record<string, SfxrParams>;
 
 export type SfxName = keyof typeof PRESETS;

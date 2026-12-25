@@ -201,5 +201,15 @@
   "bi-done": "You built it! Great job!",
   "errand-ball": "Our ball bounced away! Can you find it?",
   "errand-kite": "Oh no, the wind took my kite! Can you find it?",
-  "errand-carrots": "Can you take these carrots to the pet shop? The bunny is hungry!"
+  "errand-carrots": "Can you take these carrots to the pet shop? The bunny is hungry!",
+  "church-welcome": "Merry Christmas! Come visit the church!",
+  "intro-nativity": "Merry Christmas! Oh no, the Nativity pieces are scattered around Block City! Let us find all eight pieces and bring them back to the church!",
+  "nativity-got-one": "Ooh, you found a Nativity piece!",
+  "nativity-halfway": "Halfway there! Keep looking around the snowy city!",
+  "nativity-one-left": "Almost done! Just one more Nativity piece left!",
+  "nativity-all-found": "Hooray! You found all eight Nativity pieces! Bring them back to the pastor at the church!",
+  "hint-nativity": "Look for a glowing Nativity piece nearby!",
+  "hint-church": "Follow the star back to the church!",
+  "done-nativity": "Merry Christmas! Look at the beautiful Nativity scene in front of the church!",
+  "pastor-after": "Merry Christmas! Thank you for setting up the Nativity scene!"
 }

@@ -1,5 +1,6 @@
 import { WalkGrid } from '../iso/grid';
 import { buildLaneGraph, type LaneGraph } from '../iso/roads';
+import churchRaw from './church.json';
 import downtownRaw from './downtown.json';
 import harborRaw from './harbor.json';
 import heightsRaw from './heights.json';
@@ -77,6 +78,7 @@ export function loadWorld(): MapDef {
       { map: parseMap(heightsRaw), ox: 21, oy: 21 },
       { map: parseMap(harborRaw), ox: 42, oy: 0 },
       { map: parseMap(parksideRaw), ox: 0, oy: 39 },
+      { map: parseMap(churchRaw), ox: 54, oy: 46 },
     ],
     1,
   );

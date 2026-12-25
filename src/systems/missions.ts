@@ -51,6 +51,11 @@ export const Goal = z.discriminatedUnion('type', [
   z.object({ type: z.literal('rescue'), pet: z.string(), at: z.string(), perch: z.string() }),
   /** Walk in through a door (`at`) and do what needs doing inside (a separate room scene). */
   z.object({ type: z.literal('inside'), at: z.string(), room: z.string() }),
+  /** Collect a set of Nativity pieces scattered around the city in any order (spec 011). */
+  z.object({
+    type: z.literal('collectSet'),
+    pieces: z.array(z.object({ id: z.string(), spot: z.string() })).min(1),
+  }),
 ]);
 export type Goal = z.infer<typeof Goal>;
 const GoalIn = z.preprocess(legacyCatch, Goal);
@@ -69,7 +74,7 @@ export type StarBonus = z.infer<typeof StarBonus>;
 export const Mission = z.object({
   id: z.string(),
   job: JobId,
-  tier: z.enum(['rookie', 'pro', 'finale', 'rescue']),
+  tier: z.enum(['rookie', 'pro', 'finale', 'rescue', 'special']),
   /** Picture for the chief's bubble and the mission board card. */
   icon: z.string().default('star'),
   voiceIntro: z.string(),
@@ -156,6 +161,15 @@ export function rescuesOpen(list: readonly Mission[], p: Progress): boolean {
   return list.some((m) => m.tier === 'rescue' && isUnlocked(m, p));
 }
 
+/** The special seasonal mission offered right now (spec 011), if any. */
+export function specialOffer(list: readonly Mission[], p: Progress): Mission | null {
+  return (
+    list.find(
+      (m) => m.tier === 'special' && !((p.missionsDone[m.id] ?? 0) > 0) && isUnlocked(m, p),
+    ) ?? null
+  );
+}
+
 /**
  * Badges earned by the progress so far: a job's badge once all its Rookie missions are done, plus
  * any `badge:x` in a finished mission's `reward.unlocks`.
@@ -186,7 +200,8 @@ export type MissionEvent =
   | { type: 'built'; spot: string }
   | { type: 'sprayed'; fire: string }
   | { type: 'rescued'; pet: string }
-  | { type: 'insideDone'; room: string };
+  | { type: 'insideDone'; room: string }
+  | { type: 'collected'; piece: string };
 
 /** The parts of a goal that must all happen (any order), or null for a single-event goal. */
 export function goalParts(goal: Goal): string[] | null {
@@ -197,6 +212,8 @@ export function goalParts(goal: Goal): string[] | null {
       return goal.flags;
     case 'spray':
       return goal.fires;
+    case 'collectSet':
+      return goal.pieces.map((p) => p.id);
     default:
       return null;
   }
@@ -229,6 +246,8 @@ function partFor(goal: Goal, e: MissionEvent): string | null {
       return e.type === 'rescued' && e.pet === goal.pet ? '*' : null;
     case 'inside':
       return e.type === 'insideDone' && e.room === goal.room ? '*' : null;
+    case 'collectSet':
+      return e.type === 'collected' && goal.pieces.some((p) => p.id === e.piece) ? e.piece : null;
   }
 }
 

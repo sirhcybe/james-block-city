@@ -861,5 +861,48 @@
         "seconds": 75
       }
     ]
+  },
+  {
+    "id": "nativity-mission",
+    "job": "cop",
+    "tier": "special",
+    "icon": "bethlehemStar",
+    "voiceIntro": "intro-nativity",
+    "voiceDone": "done-nativity",
+    "goals": [
+      {
+        "type": "collectSet",
+        "pieces": [
+          { "id": "manger", "spot": "nativity-spot-manger" },
+          { "id": "mary", "spot": "nativity-spot-mary" },
+          { "id": "joseph", "spot": "nativity-spot-joseph" },
+          { "id": "wisemen", "spot": "nativity-spot-wisemen" },
+          { "id": "shepherd", "spot": "nativity-spot-shepherd" },
+          { "id": "lamb", "spot": "nativity-spot-lamb" },
+          { "id": "angel", "spot": "nativity-spot-angel" },
+          { "id": "bethlehemStar", "spot": "nativity-spot-star" }
+        ]
+      },
+      {
+        "type": "goTo",
+        "target": "pastor"
+      }
+    ],
+    "reward": {
+      "coins": 40,
+      "unlocks": ["nativity-done"]
+    },
+    "bonus": [
+      {
+        "type": "fastGoal",
+        "goal": 0,
+        "seconds": 300
+      },
+      {
+        "type": "fastGoal",
+        "goal": 1,
+        "seconds": 60
+      }
+    ]
   }
 ]

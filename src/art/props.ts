@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { PALETTE } from '../config';
 import { darken, lighten } from './color';
 import { bakeParts, type BakedMeta } from './blocks';
+import { XMAS } from './christmas';
 import { project } from './isoShapes';
 import { drawIcon } from './icons';
 import { drawBubble, drawPadBase } from './missionProps';
@@ -32,7 +33,7 @@ export function bakeProps(scene: Phaser.Scene): Record<keyof typeof PROP, BakedM
       w: 0.34,
       d: 0.34,
       h: 0.08,
-      color: PALETTE.coneOrange,
+      color: XMAS.hollyRed,
       bevel: 1,
     },
     {
@@ -59,9 +60,10 @@ export function bakeProps(scene: Phaser.Scene): Record<keyof typeof PROP, BakedM
           { x: x + hw(u1) * s, y: y - u1 * s },
           { x: x - hw(u1) * s, y: y - u1 * s },
         ];
-        g.fillStyle(PALETTE.coneOrange, 1);
+        // Candy-cane striped holiday cone!
+        g.fillStyle(XMAS.hollyRed, 1);
         g.fillPoints(pts, true);
-        g.fillStyle(darken(PALETTE.coneOrange, 0.16), 1);
+        g.fillStyle(darken(XMAS.hollyRed, 0.16), 1);
         g.fillPoints(
           [
             { x: x + 2 * s, y },
@@ -71,7 +73,7 @@ export function bakeProps(scene: Phaser.Scene): Record<keyof typeof PROP, BakedM
           ],
           true,
         );
-        g.fillStyle(0xffffff, 1);
+        g.fillStyle(XMAS.snow, 1);
         g.fillPoints(bandAt(9, 14), true);
         g.fillPoints(bandAt(18, 21), true);
         g.lineStyle(2 * s, PALETTE.outline, 1);
@@ -81,7 +83,16 @@ export function bakeProps(scene: Phaser.Scene): Record<keyof typeof PROP, BakedM
   ]);
 
   const trashcan = bakeParts(scene, PROP.trashcan, [
-    { type: 'block', gx: -0.16, gy: -0.16, w: 0.32, d: 0.32, h: 0.55, color: 0x6e9a6a, bevel: 2 },
+    {
+      type: 'block',
+      gx: -0.16,
+      gy: -0.16,
+      w: 0.32,
+      d: 0.32,
+      h: 0.55,
+      color: XMAS.pineMid,
+      bevel: 2,
+    },
     {
       type: 'block',
       gx: -0.19,
@@ -90,7 +101,8 @@ export function bakeProps(scene: Phaser.Scene): Record<keyof typeof PROP, BakedM
       w: 0.38,
       d: 0.38,
       h: 0.08,
-      color: darken(0x6e9a6a, 0.15),
+      color: XMAS.hollyRed,
+      top: XMAS.snow,
       bevel: 1,
     },
   ]);
@@ -106,6 +118,7 @@ export function bakeProps(scene: Phaser.Scene): Record<keyof typeof PROP, BakedM
       d: 0.26,
       h: 0.8,
       color: 0x3a3d4a,
+      top: XMAS.snow,
       bevel: 2,
     },
     {
@@ -211,6 +224,7 @@ export function bakeProps(scene: Phaser.Scene): Record<keyof typeof PROP, BakedM
       d: 0.26,
       h: 0.07,
       color: wood,
+      top: XMAS.snow,
       bevel: 1,
     },
     {
@@ -222,6 +236,7 @@ export function bakeProps(scene: Phaser.Scene): Record<keyof typeof PROP, BakedM
       d: 0.06,
       h: 0.24,
       color: wood,
+      top: XMAS.snow,
       bevel: 1,
     },
   ]);
@@ -246,7 +261,7 @@ export function bakeProps(scene: Phaser.Scene): Record<keyof typeof PROP, BakedM
       w: 0.24,
       d: 0.24,
       h: 0.24,
-      color: 0xfff1a8,
+      color: XMAS.warmWindow,
       bevel: 2,
     },
     {
@@ -258,6 +273,7 @@ export function bakeProps(scene: Phaser.Scene): Record<keyof typeof PROP, BakedM
       d: 0.3,
       h: 0.07,
       color: 0x4a4e5c,
+      top: XMAS.snow,
       bevel: 1,
     },
   ]);
@@ -269,8 +285,9 @@ export function bakeProps(scene: Phaser.Scene): Record<keyof typeof PROP, BakedM
     z: number,
     spread: number,
   ) => {
-    const cols = [PALETTE.fireRed, PALETTE.coinGold, 0xffffff, PALETTE.donutPink, 0xb48cf0];
-    // Back row first, so nearer flowers overlap the ones behind them.
+    // Festive poinsettia & holly winter accents.
+    const cols = [XMAS.hollyRed, XMAS.gold, XMAS.snow, XMAS.hollyRed, XMAS.pineLight];
+    // Back row first, so nearer sprigs overlap the ones behind them.
     const spots = Array.from({ length: 7 }, (_, i) => {
       const a = i * 2.4;
       const r = (0.08 + (i % 3) * 0.07) * spread;
@@ -281,21 +298,21 @@ export function bakeProps(scene: Phaser.Scene): Record<keyof typeof PROP, BakedM
       const x = p.x + ox;
       const y = p.y + oy;
       const top = y - (7 + (sp.i % 2) * 2) * s;
-      // Stem with a leaf, then five petals round a middle.
+      // Evergreen sprig, then red/gold/snow blossom.
       g.lineStyle(3.2 * s, PALETTE.outline, 1);
       g.lineBetween(x, y, x, top);
-      g.lineStyle(1.6 * s, PALETTE.leaf, 1);
+      g.lineStyle(1.6 * s, XMAS.pineMid, 1);
       g.lineBetween(x, y, x, top);
       g.fillStyle(PALETTE.outline, 1);
       g.fillCircle(x, top, 4.4 * s);
       g.fillStyle(cols[sp.i % cols.length]!, 1);
       g.fillCircle(x, top, 3.3 * s);
-      g.fillStyle(sp.i % cols.length === 1 ? 0xffffff : PALETTE.coinGold, 1);
+      g.fillStyle(sp.i % cols.length === 1 ? XMAS.snow : XMAS.gold, 1);
       g.fillCircle(x, top, 1.3 * s);
     }
   };
   const planter = bakeParts(scene, PROP.planter, [
-    { type: 'block', gx: -0.3, gy: -0.3, w: 0.6, d: 0.6, h: 0.22, color: 0xc98a5e, bevel: 2 },
+    { type: 'block', gx: -0.3, gy: -0.3, w: 0.6, d: 0.6, h: 0.22, color: XMAS.hollyRed, bevel: 2 },
     {
       type: 'block',
       gx: -0.24,
@@ -304,7 +321,8 @@ export function bakeProps(scene: Phaser.Scene): Record<keyof typeof PROP, BakedM
       w: 0.48,
       d: 0.48,
       h: 0.04,
-      color: 0x6b4a2f,
+      color: XMAS.pine,
+      top: XMAS.snow,
       bevel: 1,
     },
     {

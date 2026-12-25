@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { PALETTE } from '../config';
 import { bakeGraphics } from './bake';
+import { XMAS } from './christmas';
 import { darken, lighten } from './color';
 import {
   bakeParts,
@@ -203,7 +204,7 @@ export function bakeSeaArt(scene: Phaser.Scene): void {
     g.fillEllipse(ox, oy - 4 * s, 40 * s, 20 * s);
     g.lineStyle(2.5 * s, PALETTE.outline, 1);
     g.strokeEllipse(ox, oy - 4 * s, 40 * s, 20 * s);
-    g.fillStyle(lighten(PALETTE.water, 0.15), 1);
+    g.fillStyle(lighten(XMAS.winterWater, 0.15), 1);
     g.fillEllipse(ox, oy - 5 * s, 18 * s, 8 * s);
     g.strokeEllipse(ox, oy - 5 * s, 18 * s, 8 * s);
     g.fillStyle(0xffffff, 1);
@@ -274,8 +275,8 @@ export function bakeSeaArt(scene: Phaser.Scene): void {
         g.strokePath();
       }
     };
-    const light = lighten(PALETTE.water, 0.45);
-    const dark = darken(PALETTE.water, 0.12);
+    const light = lighten(XMAS.winterWater, 0.45);
+    const dark = darken(XMAS.winterWater, 0.12);
     const spots: [number, number, number][] = [
       [40, 36, 14],
       [150, 70, 18],

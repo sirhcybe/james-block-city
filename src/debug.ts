@@ -68,6 +68,8 @@ export interface DebugHook {
   openMenu(key: 'MissionBoard' | 'Shop' | 'JobCenter' | 'Apartment'): void;
   /** Start the finale parade now. */
   parade(): void;
+  /** Jump straight to Church Square (spec 011). */
+  goToChurch(): void;
   /** Shop: tap a card (buy, or wear/apply when owned). */
   shopTap(id: string): void;
   /** Apartment: put an item on a square / back in the tray; wear a hat. */
@@ -389,6 +391,7 @@ export function installDebugHook(game: Phaser.Game): void {
       return true;
     },
     parade: () => city()?.parade(),
+    goToChurch: () => city()?.goToChurch(),
     shopTap: (id) => {
       const s = game.scene.getScene('Shop') as ShopScene | null;
       if (s && s.scene.isActive()) s.debugTap(id);

@@ -4,6 +4,8 @@ import { voice } from '../audio/voice';
 import { addBakedImage, getBaked } from '../art/blocks';
 import { buildingTextureKey } from '../art/buildings';
 import { CHAR_FOOT_Y, CHAR_H, characterFrameKey } from '../art/characters';
+import { drawStringLights, XMAS } from '../art/christmas';
+import { mix } from '../art/color';
 import { RS, WT } from '../art/renderScale';
 import { iconKey } from '../art/menu';
 import { PLAY_SIZE, UI } from '../art/ui';
@@ -23,21 +25,28 @@ import { MAP_KEY, STATE_KEY } from './keys';
  * Nothing needs reading: Play is a picture.
  */
 export class TitleScene extends Phaser.Scene {
+  private flakes: { img: Phaser.GameObjects.Image; speed: number; sway: number; phase: number }[] =
+    [];
+
   constructor() {
     super('Title');
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0).setBackgroundColor(PALETTE.water);
+    this.cameras.main.setZoom(RS).setOrigin(0, 0).setBackgroundColor(XMAS.winterWater);
+    this.flakes = [];
     const state = this.registry.get(STATE_KEY) as GameState | undefined;
 
-    // Sky, sun and drifting clouds.
+    // Smooth winter sky gradient, gentle winter sun and drifting clouds.
     const bg = this.add.graphics();
-    [0x7fcbff, 0x93d5ff, 0xa9dfff, 0xc2eaff].forEach((c, i) =>
-      bg.fillStyle(c, 1).fillRect(0, i * 110, GAME_W, 112),
-    );
-    bg.fillStyle(0xfff3a0, 0.5).fillCircle(150, 190, 86);
-    bg.fillStyle(0xffe066, 1).fillCircle(150, 190, 56);
+    const bands = 16;
+    const bandH = Math.ceil(440 / bands);
+    for (let i = 0; i < bands; i++) {
+      bg.fillStyle(mix(XMAS.skyTop, XMAS.skyBottom, i / (bands - 1)), 1);
+      bg.fillRect(0, i * bandH, GAME_W, bandH + 1);
+    }
+    bg.fillStyle(0xfff8d6, 0.42).fillCircle(150, 190, 86);
+    bg.fillStyle(0xfff0a0, 0.95).fillCircle(150, 190, 52);
     for (let i = 0; i < 5; i++) {
       const c = this.add.graphics();
       c.fillStyle(0xffffff, 0.95);
@@ -51,36 +60,40 @@ export class TitleScene extends Phaser.Scene {
         repeat: -1,
       });
     }
+    // Festive string lights draped along the top edge behind the bouncing block title.
+    drawStringLights(bg, { x: -10, y: 12 }, { x: GAME_W + 10, y: 12 }, 1.15, 22, 0, 22);
 
-    // The sea, with the wave tile sliding by, and the island the city stands on.
+    // Winter sea with moving waves, and the snow-covered island the city stands on.
     const sea = this.add.graphics();
-    sea.fillStyle(PALETTE.water, 1).fillRect(0, 430, GAME_W, GAME_H - 430);
+    sea.fillStyle(XMAS.winterWater, 1).fillRect(0, 430, GAME_W, GAME_H - 430);
     const waves = this.add.tileSprite(0, 430, GAME_W, GAME_H - 430, SEA.waves).setOrigin(0, 0);
     waves.setTileScale(0.6);
     this.tweens.add({ targets: waves, tilePositionX: 400, duration: 40000, repeat: -1 });
     const land = this.add.graphics();
-    land.fillStyle(0xb98a5a, 1).fillEllipse(GAME_W / 2, GAME_H + 96, GAME_W * 1.12, 640);
+    land.fillStyle(XMAS.frostEarth, 1).fillEllipse(GAME_W / 2, GAME_H + 96, GAME_W * 1.12, 640);
     land
       .lineStyle(4, PALETTE.outline, 1)
       .strokeEllipse(GAME_W / 2, GAME_H + 96, GAME_W * 1.12, 640);
-    land.fillStyle(PALETTE.grass, 1).fillEllipse(GAME_W / 2, GAME_H + 70, GAME_W * 1.12, 640);
+    land.fillStyle(XMAS.snow, 1).fillEllipse(GAME_W / 2, GAME_H + 70, GAME_W * 1.12, 640);
     land
       .lineStyle(4, PALETTE.outline, 1)
       .strokeEllipse(GAME_W / 2, GAME_H + 70, GAME_W * 1.12, 640);
-    // A plaza in front of the skyline for the team to stand on.
-    land.fillStyle(PALETTE.sidewalk, 1).fillEllipse(GAME_W / 2, 640, 980, 150);
-    land.fillStyle(PALETTE.plaza, 1).fillEllipse(GAME_W / 2, 636, 900, 120);
+    // A snowy plaza in front of the skyline for the team to stand on.
+    land.fillStyle(XMAS.winterSidewalk, 1).fillEllipse(GAME_W / 2, 640, 980, 150);
+    land.fillStyle(XMAS.winterPlaza, 1).fillEllipse(GAME_W / 2, 636, 900, 120);
 
-    // The skyline: landmarks from every district.
+    // The skyline: landmarks from every district, featuring the Church and Christmas trees!
     const map = this.registry.get(MAP_KEY) as MapDef;
     const showcase: [string, number, number][] = [
-      ['lighthouse', 150, 560],
-      ['tower-west', 290, 570],
-      ['police-station', 440, 590],
-      ['city-hall', 640, 575],
-      ['fire-station', 850, 590],
-      ['kitty-tower', 1000, 570],
-      ['donut-shop', 1120, 580],
+      ['lighthouse', 130, 565],
+      ['tower-west', 255, 575],
+      ['church', 505, 595],
+      ['city-hall', 690, 580],
+      ['fire-station', 910, 590],
+      ['kitty-tower', 1025, 575],
+      ['donut-shop', 1135, 585],
+      ['church-tree-w', 355, 600],
+      ['church-tree-e', 810, 600],
     ];
     for (const [id, x, baseline] of showcase) {
       const b = map.buildings.find((d) => d.id === id);
@@ -235,6 +248,22 @@ export class TitleScene extends Phaser.Scene {
       x += gap;
     }
 
+    // Gentle pooled falling snow across the winter home screen.
+    for (let i = 0; i < 34; i++) {
+      const sc = (0.55 + Math.random() * 0.7) / RS;
+      const img = this.add
+        .image(Math.random() * GAME_W, Math.random() * GAME_H, HUD.snow)
+        .setScale(sc)
+        .setAlpha(0.55 + Math.random() * 0.35)
+        .setDepth(8500);
+      this.flakes.push({
+        img,
+        speed: 28 + Math.random() * 34,
+        sway: 14 + Math.random() * 18,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
     // Badges earned so far and coins, bottom-left (so coming back feels like coming home).
     if (state) {
       state.progress.badges.forEach((b, i) =>
@@ -348,5 +377,20 @@ export class TitleScene extends Phaser.Scene {
     gear.on('pointerout', cancel);
     this.input.keyboard?.once('keydown-ENTER', start);
     this.input.keyboard?.once('keydown-SPACE', start);
+  }
+
+  override update(time: number, delta: number): void {
+    const dt = Math.min(delta, 50) / 1000;
+    const t = time / 1000;
+    for (const f of this.flakes) {
+      f.img.y += f.speed * dt;
+      f.img.x += Math.sin(t + f.phase) * f.sway * dt;
+      if (f.img.y > GAME_H + 12) {
+        f.img.y = -12;
+        f.img.x = Math.random() * GAME_W;
+      }
+      if (f.img.x < -12) f.img.x = GAME_W + 12;
+      if (f.img.x > GAME_W + 12) f.img.x = -12;
+    }
   }
 }
