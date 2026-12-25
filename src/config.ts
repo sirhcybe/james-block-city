@@ -40,6 +40,9 @@ export const FADE_MS = 180;
 export const JOYSTICK_RADIUS = 70;
 export const JOYSTICK_DEAD_ZONE = 0.15;
 
+/** Gamepad left analog stick radial dead zone. */
+export const GAMEPAD_DEAD_ZONE = 0.2;
+
 /** Mouse: how long a press must be held before it becomes steering instead of click-to-go. */
 export const HOLD_TO_STEER_MS = 220;
 /** Mouse steering: distance (px) from the player at which the move vector reaches full length. */

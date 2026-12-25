@@ -14,6 +14,7 @@ import {
   type Level,
   type Settings,
 } from '../systems/settings';
+import { GamepadInput, readBrowserGamepad } from '../input/GamepadInput';
 import { STATE_KEY } from './keys';
 
 const TEXT: Phaser.Types.GameObjects.Text.TextStyle = {
@@ -42,6 +43,7 @@ export class GrownUpScene extends Phaser.Scene {
   private buttons = new Map<string, Phaser.GameObjects.Rectangle>();
   private resetRing!: Phaser.GameObjects.Graphics;
   private resetHold: Phaser.Time.TimerEvent | null = null;
+  private pad = new GamepadInput();
 
   constructor() {
     super('GrownUp');
@@ -90,6 +92,7 @@ export class GrownUpScene extends Phaser.Scene {
 
     this.button('back', 160, 650, 220, 70, 'Back', () => this.close());
     this.input.keyboard?.once('keydown-ESC', () => this.close());
+    this.pad.reset();
   }
 
   private button(
@@ -190,5 +193,9 @@ export class GrownUpScene extends Phaser.Scene {
   private close(): void {
     this.scene.stop();
     this.scene.resume('Title');
+  }
+
+  override update(): void {
+    if (this.pad.poll(readBrowserGamepad()).back) this.close();
   }
 }

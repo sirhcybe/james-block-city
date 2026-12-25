@@ -58,6 +58,7 @@ import { TimeOutTower } from '../entities/TimeOutTower';
 import { Townsperson } from '../entities/Townsperson';
 import { TrafficCar } from '../entities/TrafficCar';
 import { Vehicle } from '../entities/Vehicle';
+import { GamepadInput, readBrowserGamepad } from '../input/GamepadInput';
 import { InputMapper, type PointerSample } from '../input/InputMapper';
 import type { WalkGrid } from '../iso/grid';
 import { PathFinder } from '../iso/path';
@@ -212,6 +213,7 @@ export class CityScene extends Phaser.Scene implements MissionWorld {
   state!: GameState;
   player!: Player;
   input2!: InputMapper;
+  private gamepad = new GamepadInput();
   car!: Vehicle;
   bike: Vehicle | null = null;
   fireTruck: Vehicle | null = null;
@@ -783,6 +785,7 @@ export class CityScene extends Phaser.Scene implements MissionWorld {
     this.bikeGraph = buildRoadGraph(this.map, 'bike');
     this.player = new Player(grid, { x: this.map.spawn.gx, y: this.map.spawn.gy });
     this.input2 = new InputMapper();
+    this.gamepad.reset();
     this.registry.set(INPUT_KEY, this.input2);
     this.registry.set(OPEN_JOBS_KEY, () => this.openMenu('JobCenter'));
     this.props = [];
@@ -1232,7 +1235,10 @@ export class CityScene extends Phaser.Scene implements MissionWorld {
     };
     this.input.on('pointerup', up);
     this.input.on('pointerupoutside', up);
-    const onBlur = () => this.input2.reset();
+    const onBlur = () => {
+      this.input2.reset();
+      this.gamepad.reset();
+    };
     window.addEventListener('blur', onBlur);
     // A paused scene never hears the keyup for a key held while a minigame/menu opened, so that
     // key would stay "down" afterwards and walk the player on their own (playtest 2026-11-11).
@@ -1241,6 +1247,7 @@ export class CityScene extends Phaser.Scene implements MissionWorld {
       this.events.on(ev, () => {
         if (ev === Phaser.Scenes.Events.RESUME) this.scene.setVisible(true);
         this.input2.reset();
+        this.gamepad.reset();
         uiDown.clear();
       });
     }
@@ -1716,11 +1723,17 @@ export class CityScene extends Phaser.Scene implements MissionWorld {
     const focusWorld = gridToScreen(this.focus().x, this.focus().y);
     const pointers = this.input.manager.pointers;
     this.input2.dropReleased((id) => pointers.some((p) => p.id === id && p.isDown));
+    this.input2.applyGamepad(this.gamepad.poll(readBrowserGamepad()));
     const a = this.input2.update(time, focusWorld);
     const moving = Math.hypot(a.move.x, a.move.y) > 0;
-    const hadInput = moving || !!a.goTo || a.action || a.siren;
+    const hadInput = moving || !!a.goTo || a.action || a.siren || a.switchJob;
 
     if (a.siren) this.siren();
+    if (a.switchJob && this.state.progress.badges.length >= 3 && this.mode === 'foot') {
+      voice.say('job-key');
+      this.openMenu('JobCenter');
+      return;
+    }
     this.netAim = this.state.job === 'cop' ? this.aimNet() : null;
     this.hoseAim = this.aimHose();
     if (this.blastCooldown > 0) this.blastCooldown -= Math.min(deltaMs, 50) / 1000;

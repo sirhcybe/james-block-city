@@ -7,6 +7,7 @@ import { CARD_H, CARD_W, iconKey, MENU } from '../art/menu';
 import { RS } from '../art/renderScale';
 import { GAME_H, GAME_W } from '../config';
 import type { GameState } from '../systems/GameState';
+import { GamepadInput, readBrowserGamepad } from '../input/GamepadInput';
 import { STATE_KEY } from './keys';
 import { closeMenu } from './minigameKit';
 
@@ -17,6 +18,7 @@ import { closeMenu } from './minigameKit';
 export class MissionBoardScene extends Phaser.Scene {
   private state!: GameState;
   private cards: { id: string; img: Phaser.GameObjects.Image; locked: boolean }[] = [];
+  private pad = new GamepadInput();
 
   constructor() {
     super('MissionBoard');
@@ -65,6 +67,7 @@ export class MissionBoardScene extends Phaser.Scene {
     back.on('pointerup', () => closeMenu(this));
     this.input.keyboard?.once('keydown-ESC', () => closeMenu(this));
     this.input.keyboard?.once('keydown-SPACE', () => closeMenu(this));
+    this.pad.reset();
     voice.say('board-hello', { interrupt: true });
   }
 
@@ -87,5 +90,10 @@ export class MissionBoardScene extends Phaser.Scene {
     }
     sfx.play('pop');
     closeMenu(this, { replay: id });
+  }
+
+  override update(): void {
+    const g = this.pad.poll(readBrowserGamepad());
+    if (g.back || g.action) closeMenu(this);
   }
 }

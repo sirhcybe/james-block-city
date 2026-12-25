@@ -10,6 +10,7 @@ import { GAME_H, GAME_W, PALETTE } from '../config';
 import { ApartmentLayout, ROOM } from '../systems/apartment';
 import type { GameState } from '../systems/GameState';
 import { HATS } from '../systems/jobs';
+import { GamepadInput, readBrowserGamepad } from '../input/GamepadInput';
 import { STATE_KEY } from './keys';
 import { closeMenu } from './minigameKit';
 
@@ -29,6 +30,7 @@ export class ApartmentScene extends Phaser.Scene {
   private items: Phaser.GameObjects.Image[] = [];
   private hats: Phaser.GameObjects.GameObject[] = [];
   private changed = false;
+  private pad = new GamepadInput();
 
   constructor() {
     super('Apartment');
@@ -119,6 +121,7 @@ export class ApartmentScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     back.on('pointerup', () => this.leave());
     this.input.keyboard?.once('keydown-ESC', () => this.leave());
+    this.pad.reset();
 
     this.input.on(
       'drag',
@@ -223,5 +226,9 @@ export class ApartmentScene extends Phaser.Scene {
     if (this.left) return;
     this.left = true;
     closeMenu(this, this.changed ? { changed: '1' } : {});
+  }
+
+  override update(): void {
+    if (this.pad.poll(readBrowserGamepad()).back) this.leave();
   }
 }
