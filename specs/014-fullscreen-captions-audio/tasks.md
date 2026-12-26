@@ -26,6 +26,8 @@
 - [x] T8 Verify `npm run build`, `npm run lint`, `npm test`, and relevant Playwright e2e tests;
   inspect desktop (`1280×720`) + mobile-landscape (`915×412`) screenshots confirming caption pill
   and fullscreen button placement; tick ACs in `spec.md` and commit cleanly.
-- [ ] T9 (Requires `GOOGLE_TTS_API_KEY`) Run `scripts/generate-voice.mjs` to synthesize all 213
+- [x] T9 (Requires `GOOGLE_TTS_API_KEY`) Run `scripts/generate-voice.mjs` to synthesize all 213
   `public/voice/*.mp3` clips + `public/voice/manifest.json`, spot-check size/loudness/playback, and
   commit or verify locally.
+  *(Generated 213/213 Chirp 3: HD MP3s, 2.39 MB total, 11.5 KB avg, 32 kbps 24 kHz mono;
+  `--dry-run` reports 0 need synth.)*

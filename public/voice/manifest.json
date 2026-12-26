@@ -1,5 +1,1284 @@
 {
   "version": 1,
   "family": "chirp3",
-  "lines": {}
+  "lines": {
+    "welcome": {
+      "file": "welcome.mp3",
+      "hash": "948d8c77ece4a0cc",
+      "bytes": 13536,
+      "role": "copChief"
+    },
+    "hint-chief": {
+      "file": "hint-chief.mp3",
+      "hash": "c70c90b787ada927",
+      "bytes": 14592,
+      "role": "narrator"
+    },
+    "chief-hello": {
+      "file": "chief-hello.mp3",
+      "hash": "58bc0067b08e6e47",
+      "bytes": 4800,
+      "role": "copChief"
+    },
+    "chief-later": {
+      "file": "chief-later.mp3",
+      "hash": "78439ce754ace062",
+      "bytes": 7680,
+      "role": "copChief"
+    },
+    "chief-need-bike": {
+      "file": "chief-need-bike.mp3",
+      "hash": "3dece60adf910974",
+      "bytes": 15552,
+      "role": "copChief"
+    },
+    "chief-need-ladder": {
+      "file": "chief-need-ladder.mp3",
+      "hash": "d1c68fa73192f941",
+      "bytes": 13632,
+      "role": "fireChief"
+    },
+    "chief-need-drum": {
+      "file": "chief-need-drum.mp3",
+      "hash": "56f40f2983ab6794",
+      "bytes": 15072,
+      "role": "foreman"
+    },
+    "upgrade-bought": {
+      "file": "upgrade-bought.mp3",
+      "hash": "6faad2d896699a82",
+      "bytes": 14496,
+      "role": "shopkeeper"
+    },
+    "intro-first-day": {
+      "file": "intro-first-day.mp3",
+      "hash": "95b389879a79091e",
+      "bytes": 23232,
+      "role": "copChief"
+    },
+    "flag": {
+      "file": "flag.mp3",
+      "hash": "6ff88a2d4d4b6aaa",
+      "bytes": 4896,
+      "role": "narrator"
+    },
+    "hint-flags": {
+      "file": "hint-flags.mp3",
+      "hash": "340ebdafab4bb9c5",
+      "bytes": 9120,
+      "role": "narrator"
+    },
+    "siren-now": {
+      "file": "siren-now.mp3",
+      "hash": "f86827602f4707d9",
+      "bytes": 11232,
+      "role": "copChief"
+    },
+    "hint-siren": {
+      "file": "hint-siren.mp3",
+      "hash": "87efa9d68f1df409",
+      "bytes": 13152,
+      "role": "narrator"
+    },
+    "traffic-now": {
+      "file": "traffic-now.mp3",
+      "hash": "95b6261479138b00",
+      "bytes": 17664,
+      "role": "copChief"
+    },
+    "hint-pad": {
+      "file": "hint-pad.mp3",
+      "hash": "796bb6618124b4d0",
+      "bytes": 9120,
+      "role": "narrator"
+    },
+    "pad-other-job": {
+      "file": "pad-other-job.mp3",
+      "hash": "738d05a63cc81b2d",
+      "bytes": 18336,
+      "role": "narrator"
+    },
+    "done-first-day": {
+      "file": "done-first-day.mp3",
+      "hash": "1129dc146d6a5994",
+      "bytes": 9696,
+      "role": "copChief"
+    },
+    "intro-donut-dash": {
+      "file": "intro-donut-dash.mp3",
+      "hash": "e3fd094053084491",
+      "bytes": 15360,
+      "role": "copChief"
+    },
+    "hint-car": {
+      "file": "hint-car.mp3",
+      "hash": "cac261512f23f31b",
+      "bytes": 12576,
+      "role": "narrator"
+    },
+    "hint-bike": {
+      "file": "hint-bike.mp3",
+      "hash": "d271a6e0d74370aa",
+      "bytes": 14112,
+      "role": "narrator"
+    },
+    "chase-start": {
+      "file": "chase-start.mp3",
+      "hash": "787e4470064c91de",
+      "bytes": 18144,
+      "role": "copChief"
+    },
+    "hint-chase": {
+      "file": "hint-chase.mp3",
+      "hash": "46e03cfacd6f08c3",
+      "bytes": 14112,
+      "role": "narrator"
+    },
+    "net-ready": {
+      "file": "net-ready.mp3",
+      "hash": "f0c0623f3f595ef1",
+      "bytes": 2208,
+      "role": "narrator"
+    },
+    "net-miss": {
+      "file": "net-miss.mp3",
+      "hash": "d0f767e355f44c07",
+      "bytes": 6144,
+      "role": "narrator"
+    },
+    "netted": {
+      "file": "netted.mp3",
+      "hash": "61eaa0234c98c9a1",
+      "bytes": 5952,
+      "role": "narrator"
+    },
+    "bump": {
+      "file": "bump.mp3",
+      "hash": "c55b169707309d95",
+      "bytes": 5952,
+      "role": "narrator"
+    },
+    "out-of-gas": {
+      "file": "out-of-gas.mp3",
+      "hash": "b25efeeadb8c98a7",
+      "bytes": 14592,
+      "role": "narrator"
+    },
+    "caught": {
+      "file": "caught.mp3",
+      "hash": "02c1ae17a6d33eaa",
+      "bytes": 3264,
+      "role": "robber"
+    },
+    "one-more": {
+      "file": "one-more.mp3",
+      "hash": "264f68b3d52b4d6d",
+      "bytes": 6144,
+      "role": "copChief"
+    },
+    "mission-done": {
+      "file": "mission-done.mp3",
+      "hash": "89d0d6026c6bf274",
+      "bytes": 11520,
+      "role": "copChief"
+    },
+    "tower-sneak": {
+      "file": "tower-sneak.mp3",
+      "hash": "3096eaa87b53442f",
+      "bytes": 16128,
+      "role": "narrator"
+    },
+    "intro-duck-crossing": {
+      "file": "intro-duck-crossing.mp3",
+      "hash": "d9c8120cbe3483af",
+      "bytes": 21696,
+      "role": "copChief"
+    },
+    "ducks-follow": {
+      "file": "ducks-follow.mp3",
+      "hash": "4cb9e3f3ddd32173",
+      "bytes": 8640,
+      "role": "narrator"
+    },
+    "ducks-wait": {
+      "file": "ducks-wait.mp3",
+      "hash": "77a48f64260c8504",
+      "bytes": 15072,
+      "role": "narrator"
+    },
+    "ducks-kerb": {
+      "file": "ducks-kerb.mp3",
+      "hash": "35bf75dcf58a7a7f",
+      "bytes": 14592,
+      "role": "narrator"
+    },
+    "traffic-stop": {
+      "file": "traffic-stop.mp3",
+      "hash": "4d1ec836ac9f81a0",
+      "bytes": 7680,
+      "role": "copChief"
+    },
+    "hint-ducks": {
+      "file": "hint-ducks.mp3",
+      "hash": "4cba7c15619323fa",
+      "bytes": 5664,
+      "role": "narrator"
+    },
+    "hint-pond": {
+      "file": "hint-pond.mp3",
+      "hash": "5a07fe9fb448e3a0",
+      "bytes": 5664,
+      "role": "narrator"
+    },
+    "done-duck-crossing": {
+      "file": "done-duck-crossing.mp3",
+      "hash": "34d09ffb5e32377e",
+      "bytes": 10272,
+      "role": "animal"
+    },
+    "badge": {
+      "file": "badge.mp3",
+      "hash": "47a3fdf7d8732bd1",
+      "bytes": 14784,
+      "role": "copChief"
+    },
+    "intro-rooftop-run": {
+      "file": "intro-rooftop-run.mp3",
+      "hash": "c68b54c44e2727b2",
+      "bytes": 19968,
+      "role": "copChief"
+    },
+    "chase-smudge": {
+      "file": "chase-smudge.mp3",
+      "hash": "cea35ab16c4dbcb6",
+      "bytes": 9696,
+      "role": "copChief"
+    },
+    "hint-mayor": {
+      "file": "hint-mayor.mp3",
+      "hash": "461746991908a94d",
+      "bytes": 8352,
+      "role": "narrator"
+    },
+    "done-rooftop-run": {
+      "file": "done-rooftop-run.mp3",
+      "hash": "7b5bde656046af62",
+      "bytes": 8928,
+      "role": "mayor"
+    },
+    "intro-lost-puppy": {
+      "file": "intro-lost-puppy.mp3",
+      "hash": "caae7671229e80e4",
+      "bytes": 16800,
+      "role": "townsperson"
+    },
+    "woof": {
+      "file": "woof.mp3",
+      "hash": "8c6f42ea9f75c106",
+      "bytes": 2976,
+      "role": "animal"
+    },
+    "not-here": {
+      "file": "not-here.mp3",
+      "hash": "e1bbeeddecd895b2",
+      "bytes": 8640,
+      "role": "narrator"
+    },
+    "puppy-found": {
+      "file": "puppy-found.mp3",
+      "hash": "9a0820439a2b08b3",
+      "bytes": 9600,
+      "role": "narrator"
+    },
+    "hint-find": {
+      "file": "hint-find.mp3",
+      "hash": "ce5599b803a11e7b",
+      "bytes": 9888,
+      "role": "narrator"
+    },
+    "hint-owner": {
+      "file": "hint-owner.mp3",
+      "hash": "3e1ab734e01f4136",
+      "bytes": 6624,
+      "role": "narrator"
+    },
+    "done-lost-puppy": {
+      "file": "done-lost-puppy.mp3",
+      "hash": "580736c68e4da797",
+      "bytes": 12096,
+      "role": "townsperson"
+    },
+    "intro-double-trouble": {
+      "file": "intro-double-trouble.mp3",
+      "hash": "b7e6a557c68c3f2b",
+      "bytes": 19680,
+      "role": "copChief"
+    },
+    "chase-both": {
+      "file": "chase-both.mp3",
+      "hash": "4f4af0c769f5ee41",
+      "bytes": 7392,
+      "role": "copChief"
+    },
+    "who-took-it-now": {
+      "file": "who-took-it-now.mp3",
+      "hash": "4b689bbeedc30bbd",
+      "bytes": 18144,
+      "role": "copChief"
+    },
+    "done-double-trouble": {
+      "file": "done-double-trouble.mp3",
+      "hash": "b6e78070586c2b28",
+      "bytes": 14016,
+      "role": "copChief"
+    },
+    "errand-offer": {
+      "file": "errand-offer.mp3",
+      "hash": "ae93d067c4f179ca",
+      "bytes": 9408,
+      "role": "townsperson"
+    },
+    "hint-errand": {
+      "file": "hint-errand.mp3",
+      "hash": "b6afe7f217baea3a",
+      "bytes": 10848,
+      "role": "narrator"
+    },
+    "errand-done": {
+      "file": "errand-done.mp3",
+      "hash": "e699e8c91b2bd1ed",
+      "bytes": 8160,
+      "role": "townsperson"
+    },
+    "errand-socks": {
+      "file": "errand-socks.mp3",
+      "hash": "8555519b651b18ce",
+      "bytes": 9408,
+      "role": "townsperson"
+    },
+    "errand-rubber-duck": {
+      "file": "errand-rubber-duck.mp3",
+      "hash": "52c3af5258906385",
+      "bytes": 14592,
+      "role": "mayor"
+    },
+    "errand-balloon": {
+      "file": "errand-balloon.mp3",
+      "hash": "532a93e7823be630",
+      "bytes": 9984,
+      "role": "townsperson"
+    },
+    "got-it": {
+      "file": "got-it.mp3",
+      "hash": "d128cdee93a2e26b",
+      "bytes": 1920,
+      "role": "narrator"
+    },
+    "minigame-intro": {
+      "file": "minigame-intro.mp3",
+      "hash": "ed054f0ca405f6ae",
+      "bytes": 26784,
+      "role": "narrator"
+    },
+    "minigame-done": {
+      "file": "minigame-done.mp3",
+      "hash": "d7d10866faa74914",
+      "bytes": 3936,
+      "role": "narrator"
+    },
+    "wti-intro": {
+      "file": "wti-intro.mp3",
+      "hash": "803a634f8ea71355",
+      "bytes": 16320,
+      "role": "copChief"
+    },
+    "wti-right": {
+      "file": "wti-right.mp3",
+      "hash": "1746c8403b6f98e7",
+      "bytes": 2496,
+      "role": "copChief"
+    },
+    "wti-wrong": {
+      "file": "wti-wrong.mp3",
+      "hash": "44e61bd4a526593d",
+      "bytes": 2400,
+      "role": "robber"
+    },
+    "shop-hello": {
+      "file": "shop-hello.mp3",
+      "hash": "f5c3f240c5694ca6",
+      "bytes": 3936,
+      "role": "shopkeeper"
+    },
+    "shop-bought": {
+      "file": "shop-bought.mp3",
+      "hash": "6e21348364ee935e",
+      "bytes": 6816,
+      "role": "shopkeeper"
+    },
+    "shop-not-yet": {
+      "file": "shop-not-yet.mp3",
+      "hash": "48e00a1e4fb82d9c",
+      "bytes": 14976,
+      "role": "shopkeeper"
+    },
+    "board-hello": {
+      "file": "board-hello.mp3",
+      "hash": "dd72c3acd0e65782",
+      "bytes": 7680,
+      "role": "narrator"
+    },
+    "whoa": {
+      "file": "whoa.mp3",
+      "hash": "6a649df276542a3c",
+      "bytes": 1824,
+      "role": "townsperson"
+    },
+    "whistle": {
+      "file": "whistle.mp3",
+      "hash": "9174c00c0ecc915b",
+      "bytes": 3552,
+      "role": "copChief"
+    },
+    "pickles-back": {
+      "file": "pickles-back.mp3",
+      "hash": "6e673e171c0d42d6",
+      "bytes": 9216,
+      "role": "copChief"
+    },
+    "job-center-hello": {
+      "file": "job-center-hello.mp3",
+      "hash": "e2a9815d8424acce",
+      "bytes": 5952,
+      "role": "narrator"
+    },
+    "job-locked": {
+      "file": "job-locked.mp3",
+      "hash": "b1024328267c6e91",
+      "bytes": 14592,
+      "role": "narrator"
+    },
+    "job-soon": {
+      "file": "job-soon.mp3",
+      "hash": "f08c3cd660633e31",
+      "bytes": 4416,
+      "role": "narrator"
+    },
+    "job-fire": {
+      "file": "job-fire.mp3",
+      "hash": "44e9a13ee1583f45",
+      "bytes": 15552,
+      "role": "fireChief"
+    },
+    "job-cop": {
+      "file": "job-cop.mp3",
+      "hash": "c71208aa49581716",
+      "bytes": 13536,
+      "role": "copChief"
+    },
+    "job-builder": {
+      "file": "job-builder.mp3",
+      "hash": "d4ec95484607ccbc",
+      "bytes": 14112,
+      "role": "foreman"
+    },
+    "intro-siren-school": {
+      "file": "intro-siren-school.mp3",
+      "hash": "cf3562c643a3a9f5",
+      "bytes": 24192,
+      "role": "fireChief"
+    },
+    "hint-truck": {
+      "file": "hint-truck.mp3",
+      "hash": "eb0fcd97196a1632",
+      "bytes": 14880,
+      "role": "narrator"
+    },
+    "spray-now": {
+      "file": "spray-now.mp3",
+      "hash": "2829d8977a2e4361",
+      "bytes": 13632,
+      "role": "fireChief"
+    },
+    "hint-spray": {
+      "file": "hint-spray.mp3",
+      "hash": "74bac77323c50443",
+      "bytes": 9600,
+      "role": "narrator"
+    },
+    "hint-fire-far": {
+      "file": "hint-fire-far.mp3",
+      "hash": "78ae52e58936b39a",
+      "bytes": 10656,
+      "role": "narrator"
+    },
+    "too-high": {
+      "file": "too-high.mp3",
+      "hash": "908b3094fdda2a9e",
+      "bytes": 12576,
+      "role": "fireChief"
+    },
+    "pfft": {
+      "file": "pfft.mp3",
+      "hash": "82317769ef85e33a",
+      "bytes": 4896,
+      "role": "narrator"
+    },
+    "done-siren-school": {
+      "file": "done-siren-school.mp3",
+      "hash": "f2d6e63d22b0dfd6",
+      "bytes": 8160,
+      "role": "fireChief"
+    },
+    "intro-kitty": {
+      "file": "intro-kitty.mp3",
+      "hash": "84ebe867b3f0196d",
+      "bytes": 18720,
+      "role": "fireChief"
+    },
+    "hint-rescue": {
+      "file": "hint-rescue.mp3",
+      "hash": "d94814b90da27f76",
+      "bytes": 6912,
+      "role": "narrator"
+    },
+    "ladder-up": {
+      "file": "ladder-up.mp3",
+      "hash": "338c618b315b3e5a",
+      "bytes": 4224,
+      "role": "narrator"
+    },
+    "done-kitty": {
+      "file": "done-kitty.mp3",
+      "hash": "260b7072d42c36b7",
+      "bytes": 12768,
+      "role": "animal"
+    },
+    "intro-toaster": {
+      "file": "intro-toaster.mp3",
+      "hash": "2646d7e717a1c131",
+      "bytes": 18144,
+      "role": "fireChief"
+    },
+    "hint-door": {
+      "file": "hint-door.mp3",
+      "hash": "69bd98fe08cc62e0",
+      "bytes": 9408,
+      "role": "narrator"
+    },
+    "kitchen-hello": {
+      "file": "kitchen-hello.mp3",
+      "hash": "5daf33a7fda4075b",
+      "bytes": 6528,
+      "role": "fireChief"
+    },
+    "kitchen-done": {
+      "file": "kitchen-done.mp3",
+      "hash": "12e6705a0be01821",
+      "bytes": 9408,
+      "role": "fireChief"
+    },
+    "done-toaster": {
+      "file": "done-toaster.mp3",
+      "hash": "a688974c43862eb0",
+      "bytes": 8928,
+      "role": "townsperson"
+    },
+    "intro-bbq": {
+      "file": "intro-bbq.mp3",
+      "hash": "bab8dce3375dba55",
+      "bytes": 16320,
+      "role": "fireChief"
+    },
+    "done-bbq": {
+      "file": "done-bbq.mp3",
+      "hash": "be318b09d5619eeb",
+      "bytes": 10752,
+      "role": "townsperson"
+    },
+    "intro-fireworks": {
+      "file": "intro-fireworks.mp3",
+      "hash": "8adf4b85566346ab",
+      "bytes": 19776,
+      "role": "fireChief"
+    },
+    "done-fireworks": {
+      "file": "done-fireworks.mp3",
+      "hash": "e5c079ccf854f172",
+      "bytes": 11904,
+      "role": "mayor"
+    },
+    "intro-tallest": {
+      "file": "intro-tallest.mp3",
+      "hash": "6da257953590d7bc",
+      "bytes": 20832,
+      "role": "fireChief"
+    },
+    "done-tallest": {
+      "file": "done-tallest.mp3",
+      "hash": "3ac42ee0f1396ad6",
+      "bytes": 12960,
+      "role": "animal"
+    },
+    "badge-fire": {
+      "file": "badge-fire.mp3",
+      "hash": "5d73edc0f60c63ef",
+      "bytes": 7584,
+      "role": "fireChief"
+    },
+    "errand-cake": {
+      "file": "errand-cake.mp3",
+      "hash": "5a981c826ba1eb25",
+      "bytes": 10272,
+      "role": "townsperson"
+    },
+    "errand-find-balloon": {
+      "file": "errand-find-balloon.mp3",
+      "hash": "266f07c5e74b44ad",
+      "bytes": 12864,
+      "role": "townsperson"
+    },
+    "ws-intro": {
+      "file": "ws-intro.mp3",
+      "hash": "3a336d3f6913d8b3",
+      "bytes": 10464,
+      "role": "fireChief"
+    },
+    "lr-intro": {
+      "file": "lr-intro.mp3",
+      "hash": "295b3d81f664ff9a",
+      "bytes": 12864,
+      "role": "fireChief"
+    },
+    "lr-saved": {
+      "file": "lr-saved.mp3",
+      "hash": "ead2d4b7752bbca8",
+      "bytes": 8064,
+      "role": "animal"
+    },
+    "lr-miss": {
+      "file": "lr-miss.mp3",
+      "hash": "42afeef304ca67b6",
+      "bytes": 2880,
+      "role": "fireChief"
+    },
+    "hint-mixer": {
+      "file": "hint-mixer.mp3",
+      "hash": "7d721c771a1a92e0",
+      "bytes": 15840,
+      "role": "narrator"
+    },
+    "intro-hard-hat": {
+      "file": "intro-hard-hat.mp3",
+      "hash": "45b4020ae9377c2e",
+      "bytes": 22560,
+      "role": "foreman"
+    },
+    "build-now": {
+      "file": "build-now.mp3",
+      "hash": "2b24a670558e87a8",
+      "bytes": 14592,
+      "role": "foreman"
+    },
+    "hint-build": {
+      "file": "hint-build.mp3",
+      "hash": "918def26a882c7f7",
+      "bytes": 11616,
+      "role": "narrator"
+    },
+    "built": {
+      "file": "built.mp3",
+      "hash": "9ec95ef8191bf79d",
+      "bytes": 3936,
+      "role": "foreman"
+    },
+    "done-hard-hat": {
+      "file": "done-hard-hat.mp3",
+      "hash": "369a21c6a200390c",
+      "bytes": 8640,
+      "role": "foreman"
+    },
+    "intro-dock": {
+      "file": "intro-dock.mp3",
+      "hash": "5ca2739dcfe04ec9",
+      "bytes": 14592,
+      "role": "foreman"
+    },
+    "done-dock": {
+      "file": "done-dock.mp3",
+      "hash": "f474ed6940967ba4",
+      "bytes": 15264,
+      "role": "townsperson"
+    },
+    "intro-mixer": {
+      "file": "intro-mixer.mp3",
+      "hash": "7810db3fd96768f9",
+      "bytes": 24768,
+      "role": "foreman"
+    },
+    "hint-pour": {
+      "file": "hint-pour.mp3",
+      "hash": "ca2a5c5a7ef3bd30",
+      "bytes": 8160,
+      "role": "narrator"
+    },
+    "done-mixer": {
+      "file": "done-mixer.mp3",
+      "hash": "46ffad597eab897c",
+      "bytes": 8352,
+      "role": "foreman"
+    },
+    "intro-lighthouse": {
+      "file": "intro-lighthouse.mp3",
+      "hash": "317b46b1682b7993",
+      "bytes": 17088,
+      "role": "foreman"
+    },
+    "done-lighthouse": {
+      "file": "done-lighthouse.mp3",
+      "hash": "7ad5daf27c29207c",
+      "bytes": 11808,
+      "role": "townsperson"
+    },
+    "intro-boat-shop": {
+      "file": "intro-boat-shop.mp3",
+      "hash": "835cae276e45ddfd",
+      "bytes": 13632,
+      "role": "foreman"
+    },
+    "done-boat-shop": {
+      "file": "done-boat-shop.mp3",
+      "hash": "aaa61f1d5388636d",
+      "bytes": 11328,
+      "role": "shopkeeper"
+    },
+    "intro-bridge": {
+      "file": "intro-bridge.mp3",
+      "hash": "99eb5b823e9f18b8",
+      "bytes": 8160,
+      "role": "foreman"
+    },
+    "hint-island": {
+      "file": "hint-island.mp3",
+      "hash": "c5ecefb94f70a290",
+      "bytes": 9888,
+      "role": "narrator"
+    },
+    "done-bridge": {
+      "file": "done-bridge.mp3",
+      "hash": "759edce9f6bae8d7",
+      "bytes": 12864,
+      "role": "mayor"
+    },
+    "errand-wrench": {
+      "file": "errand-wrench.mp3",
+      "hash": "42ef8e8d0b83fcfd",
+      "bytes": 12576,
+      "role": "foreman"
+    },
+    "errand-pizza": {
+      "file": "errand-pizza.mp3",
+      "hash": "3e1f3904b2364741",
+      "bytes": 9984,
+      "role": "townsperson"
+    },
+    "bs-intro": {
+      "file": "bs-intro.mp3",
+      "hash": "7e879bdab31ca235",
+      "bytes": 10368,
+      "role": "foreman"
+    },
+    "bs-stack": {
+      "file": "bs-stack.mp3",
+      "hash": "ac61fa2705597c1a",
+      "bytes": 2400,
+      "role": "foreman"
+    },
+    "bs-bounce": {
+      "file": "bs-bounce.mp3",
+      "hash": "2020ed8d10b83276",
+      "bytes": 9888,
+      "role": "narrator"
+    },
+    "cb-intro": {
+      "file": "cb-intro.mp3",
+      "hash": "5584e3b927c25276",
+      "bytes": 11616,
+      "role": "foreman"
+    },
+    "cb-match": {
+      "file": "cb-match.mp3",
+      "hash": "c20167e010ac67aa",
+      "bytes": 3936,
+      "role": "foreman"
+    },
+    "cp-intro": {
+      "file": "cp-intro.mp3",
+      "hash": "7eb8997e4692e603",
+      "bytes": 13152,
+      "role": "foreman"
+    },
+    "cp-great": {
+      "file": "cp-great.mp3",
+      "hash": "bb442c0a4026ad9c",
+      "bytes": 2688,
+      "role": "foreman"
+    },
+    "cp-ok": {
+      "file": "cp-ok.mp3",
+      "hash": "dadd7eee096b5126",
+      "bytes": 3648,
+      "role": "foreman"
+    },
+    "horn": {
+      "file": "horn.mp3",
+      "hash": "b3afa28a9d4240ed",
+      "bytes": 3168,
+      "role": "narrator"
+    },
+    "errand-teddy": {
+      "file": "errand-teddy.mp3",
+      "hash": "014148764979f4fa",
+      "bytes": 13632,
+      "role": "townsperson"
+    },
+    "errand-flowers": {
+      "file": "errand-flowers.mp3",
+      "hash": "7ece897c493b6db0",
+      "bytes": 16320,
+      "role": "townsperson"
+    },
+    "errand-book": {
+      "file": "errand-book.mp3",
+      "hash": "2ae3000d3633c89a",
+      "bytes": 8928,
+      "role": "townsperson"
+    },
+    "errand-letter": {
+      "file": "errand-letter.mp3",
+      "hash": "d495685d7242911e",
+      "bytes": 9216,
+      "role": "townsperson"
+    },
+    "errand-present": {
+      "file": "errand-present.mp3",
+      "hash": "460033379fa0dcd9",
+      "bytes": 17088,
+      "role": "townsperson"
+    },
+    "errand-fish": {
+      "file": "errand-fish.mp3",
+      "hash": "0491641cc95d6299",
+      "bytes": 10752,
+      "role": "townsperson"
+    },
+    "errand-icecream": {
+      "file": "errand-icecream.mp3",
+      "hash": "2add478ea09532f8",
+      "bytes": 19200,
+      "role": "townsperson"
+    },
+    "errand-kitten": {
+      "file": "errand-kitten.mp3",
+      "hash": "13873d386041cf89",
+      "bytes": 12384,
+      "role": "townsperson"
+    },
+    "errand-feather": {
+      "file": "errand-feather.mp3",
+      "hash": "986c4db26030bd3a",
+      "bytes": 18432,
+      "role": "townsperson"
+    },
+    "errand-apple": {
+      "file": "errand-apple.mp3",
+      "hash": "c9bbfa87249628ef",
+      "bytes": 12864,
+      "role": "townsperson"
+    },
+    "errand-shell": {
+      "file": "errand-shell.mp3",
+      "hash": "cec4c6dcf709cd38",
+      "bytes": 13440,
+      "role": "townsperson"
+    },
+    "home-hello": {
+      "file": "home-hello.mp3",
+      "hash": "d4e02e0d337fb1a2",
+      "bytes": 13344,
+      "role": "narrator"
+    },
+    "hat-on": {
+      "file": "hat-on.mp3",
+      "hash": "27b55cebfde23d80",
+      "bytes": 3072,
+      "role": "shopkeeper"
+    },
+    "hat-off": {
+      "file": "hat-off.mp3",
+      "hash": "6b0eb5de5af19fd9",
+      "bytes": 6528,
+      "role": "shopkeeper"
+    },
+    "paint-on": {
+      "file": "paint-on.mp3",
+      "hash": "e829206a36c584d6",
+      "bytes": 4704,
+      "role": "shopkeeper"
+    },
+    "shop-tab": {
+      "file": "shop-tab.mp3",
+      "hash": "60b0237a370b9e7f",
+      "bytes": 3360,
+      "role": "shopkeeper"
+    },
+    "car-yours": {
+      "file": "car-yours.mp3",
+      "hash": "9706604486d1c353",
+      "bytes": 11808,
+      "role": "shopkeeper"
+    },
+    "hint-car-own": {
+      "file": "hint-car-own.mp3",
+      "hash": "4448f0a8a0873faa",
+      "bytes": 14592,
+      "role": "narrator"
+    },
+    "finale-ready": {
+      "file": "finale-ready.mp3",
+      "hash": "e4d8f430c3f224df",
+      "bytes": 11616,
+      "role": "mayor"
+    },
+    "intro-finale-1": {
+      "file": "intro-finale-1.mp3",
+      "hash": "ec0a35056700b47c",
+      "bytes": 38400,
+      "role": "mayor"
+    },
+    "done-finale-1": {
+      "file": "done-finale-1.mp3",
+      "hash": "c182a87b28f9bdd9",
+      "bytes": 16320,
+      "role": "mayor"
+    },
+    "intro-finale-2": {
+      "file": "intro-finale-2.mp3",
+      "hash": "9b790ea77d33de01",
+      "bytes": 18816,
+      "role": "mayor"
+    },
+    "chase-heli": {
+      "file": "chase-heli.mp3",
+      "hash": "35abdb65b7bf25b8",
+      "bytes": 7680,
+      "role": "copChief"
+    },
+    "done-finale-2": {
+      "file": "done-finale-2.mp3",
+      "hash": "b044db8dba11253a",
+      "bytes": 15552,
+      "role": "mayor"
+    },
+    "intro-finale-3": {
+      "file": "intro-finale-3.mp3",
+      "hash": "1722256d0cbf2791",
+      "bytes": 16800,
+      "role": "mayor"
+    },
+    "done-finale-3": {
+      "file": "done-finale-3.mp3",
+      "hash": "320b8662d568d559",
+      "bytes": 11904,
+      "role": "mayor"
+    },
+    "parade": {
+      "file": "parade.mp3",
+      "hash": "cfbb566cda4d4948",
+      "bytes": 12576,
+      "role": "mayor"
+    },
+    "morning": {
+      "file": "morning.mp3",
+      "hash": "e3e7debd62626cf9",
+      "bytes": 11136,
+      "role": "narrator"
+    },
+    "station": {
+      "file": "station.mp3",
+      "hash": "da022d4c8e65bfc6",
+      "bytes": 12096,
+      "role": "narrator"
+    },
+    "job-key": {
+      "file": "job-key.mp3",
+      "hash": "e2a9815d8424acce",
+      "bytes": 6144,
+      "role": "narrator"
+    },
+    "hint-boat": {
+      "file": "hint-boat.mp3",
+      "hash": "f32c26a5ac3f522e",
+      "bytes": 13152,
+      "role": "narrator"
+    },
+    "hint-dock": {
+      "file": "hint-dock.mp3",
+      "hash": "492c0bf0a9eda478",
+      "bytes": 8352,
+      "role": "narrator"
+    },
+    "hint-castaway": {
+      "file": "hint-castaway.mp3",
+      "hash": "451f8665375d4516",
+      "bytes": 14112,
+      "role": "narrator"
+    },
+    "hint-sailboat": {
+      "file": "hint-sailboat.mp3",
+      "hash": "c5eda2f32ab6df62",
+      "bytes": 16608,
+      "role": "narrator"
+    },
+    "hint-floaties": {
+      "file": "hint-floaties.mp3",
+      "hash": "dfd7480160604b92",
+      "bytes": 9888,
+      "role": "narrator"
+    },
+    "hint-lifeguard": {
+      "file": "hint-lifeguard.mp3",
+      "hash": "a91f147eed59f785",
+      "bytes": 7872,
+      "role": "narrator"
+    },
+    "floaties-now": {
+      "file": "floaties-now.mp3",
+      "hash": "adf3f53fb33d89af",
+      "bytes": 15360,
+      "role": "narrator"
+    },
+    "floaty-got": {
+      "file": "floaty-got.mp3",
+      "hash": "fe001724d3693e12",
+      "bytes": 8064,
+      "role": "animal"
+    },
+    "castaway-got": {
+      "file": "castaway-got.mp3",
+      "hash": "4c9ee4d7929348f3",
+      "bytes": 14400,
+      "role": "animal"
+    },
+    "sailboat-got": {
+      "file": "sailboat-got.mp3",
+      "hash": "eaa631e22f487d8a",
+      "bytes": 12096,
+      "role": "narrator"
+    },
+    "intro-barge-blaze": {
+      "file": "intro-barge-blaze.mp3",
+      "hash": "6cde3ab397bcc56e",
+      "bytes": 12864,
+      "role": "fireChief"
+    },
+    "intro-castaway-cat": {
+      "file": "intro-castaway-cat.mp3",
+      "hash": "a4c8cb646f8f9b1f",
+      "bytes": 17088,
+      "role": "copChief"
+    },
+    "intro-duckling-patrol": {
+      "file": "intro-duckling-patrol.mp3",
+      "hash": "0693d79d987cd779",
+      "bytes": 20448,
+      "role": "copChief"
+    },
+    "intro-sailboat-tow": {
+      "file": "intro-sailboat-tow.mp3",
+      "hash": "73e584ff47f2b46e",
+      "bytes": 19968,
+      "role": "fireChief"
+    },
+    "done-rescue": {
+      "file": "done-rescue.mp3",
+      "hash": "b09a695a4fcd6f43",
+      "bytes": 11520,
+      "role": "townsperson"
+    },
+    "lifeguard-other-job": {
+      "file": "lifeguard-other-job.mp3",
+      "hash": "5ec0caebcd811dfc",
+      "bytes": 22080,
+      "role": "townsperson"
+    },
+    "boat-ready": {
+      "file": "boat-ready.mp3",
+      "hash": "43a869571628cb8b",
+      "bytes": 17280,
+      "role": "narrator"
+    },
+    "boat-no-land": {
+      "file": "boat-no-land.mp3",
+      "hash": "bfba44a73627c502",
+      "bytes": 12576,
+      "role": "narrator"
+    },
+    "minigame-oops": {
+      "file": "minigame-oops.mp3",
+      "hash": "99cbfd4355953164",
+      "bytes": 6624,
+      "role": "narrator"
+    },
+    "level-up": {
+      "file": "level-up.mp3",
+      "hash": "e366ef0fe2afe20b",
+      "bytes": 8352,
+      "role": "narrator"
+    },
+    "heart-back": {
+      "file": "heart-back.mp3",
+      "hash": "00295022e827ccbe",
+      "bytes": 10848,
+      "role": "narrator"
+    },
+    "th-scare": {
+      "file": "th-scare.mp3",
+      "hash": "4e9500b21a10ede5",
+      "bytes": 14592,
+      "role": "narrator"
+    },
+    "ws-sooty": {
+      "file": "ws-sooty.mp3",
+      "hash": "fb34e9bc293a5299",
+      "bytes": 6528,
+      "role": "fireChief"
+    },
+    "cp-spill": {
+      "file": "cp-spill.mp3",
+      "hash": "56eff687a9848707",
+      "bytes": 9600,
+      "role": "foreman"
+    },
+    "bi-intro": {
+      "file": "bi-intro.mp3",
+      "hash": "d4773f79e5852d33",
+      "bytes": 13632,
+      "role": "foreman"
+    },
+    "bi-tool": {
+      "file": "bi-tool.mp3",
+      "hash": "1645332673560bc0",
+      "bytes": 18048,
+      "role": "foreman"
+    },
+    "bi-tool-short": {
+      "file": "bi-tool-short.mp3",
+      "hash": "4006c55e03beb811",
+      "bytes": 2976,
+      "role": "foreman"
+    },
+    "bi-wrong-tool": {
+      "file": "bi-wrong-tool.mp3",
+      "hash": "f1b979cf709cf669",
+      "bytes": 7392,
+      "role": "foreman"
+    },
+    "bi-wrong-slot": {
+      "file": "bi-wrong-slot.mp3",
+      "hash": "93d84a9fb422fa23",
+      "bytes": 11904,
+      "role": "foreman"
+    },
+    "bi-fixed": {
+      "file": "bi-fixed.mp3",
+      "hash": "15a11716dc23e23e",
+      "bytes": 3456,
+      "role": "foreman"
+    },
+    "bi-done": {
+      "file": "bi-done.mp3",
+      "hash": "253362ac32ad4b86",
+      "bytes": 6144,
+      "role": "foreman"
+    },
+    "errand-ball": {
+      "file": "errand-ball.mp3",
+      "hash": "f3efdecba3304961",
+      "bytes": 10752,
+      "role": "townsperson"
+    },
+    "errand-kite": {
+      "file": "errand-kite.mp3",
+      "hash": "a6f7a44ca46c408f",
+      "bytes": 14496,
+      "role": "townsperson"
+    },
+    "errand-carrots": {
+      "file": "errand-carrots.mp3",
+      "hash": "f73aec5d55729c42",
+      "bytes": 15264,
+      "role": "townsperson"
+    },
+    "church-welcome": {
+      "file": "church-welcome.mp3",
+      "hash": "70e5254e31d5b43f",
+      "bytes": 9024,
+      "role": "pastor"
+    },
+    "intro-nativity": {
+      "file": "intro-nativity.mp3",
+      "hash": "7e5925e66641dba3",
+      "bytes": 36384,
+      "role": "pastor"
+    },
+    "nativity-got-one": {
+      "file": "nativity-got-one.mp3",
+      "hash": "577c8b2ea063e423",
+      "bytes": 11328,
+      "role": "narrator"
+    },
+    "nativity-halfway": {
+      "file": "nativity-halfway.mp3",
+      "hash": "5ca81ed9ce6a4ea7",
+      "bytes": 12096,
+      "role": "narrator"
+    },
+    "nativity-one-left": {
+      "file": "nativity-one-left.mp3",
+      "hash": "2e53c59c9d100fc5",
+      "bytes": 17088,
+      "role": "narrator"
+    },
+    "nativity-all-found": {
+      "file": "nativity-all-found.mp3",
+      "hash": "a4d2b3a49236db65",
+      "bytes": 25536,
+      "role": "narrator"
+    },
+    "hint-nativity": {
+      "file": "hint-nativity.mp3",
+      "hash": "a4a94e37d1666bd7",
+      "bytes": 11616,
+      "role": "narrator"
+    },
+    "hint-church": {
+      "file": "hint-church.mp3",
+      "hash": "1613c3808b0ff4d9",
+      "bytes": 8160,
+      "role": "narrator"
+    },
+    "done-nativity": {
+      "file": "done-nativity.mp3",
+      "hash": "13933b872edd8bae",
+      "bytes": 16416,
+      "role": "pastor"
+    },
+    "pastor-after": {
+      "file": "pastor-after.mp3",
+      "hash": "12c5578f4847eb24",
+      "bytes": 13440,
+      "role": "pastor"
+    }
+  }
 }
