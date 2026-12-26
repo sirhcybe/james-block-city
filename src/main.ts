@@ -22,6 +22,8 @@ import { ShopScene } from './scenes/ShopScene';
 import { WhoTookItScene } from './scenes/WhoTookItScene';
 import { TitleScene } from './scenes/TitleScene';
 import { TrafficHelperScene } from './scenes/TrafficHelperScene';
+import { captionBar } from './ui/captions';
+import { fullscreenButton } from './ui/fullscreen';
 
 const scenes: Phaser.Types.Scenes.SceneType[] = [
   BootScene,
@@ -80,4 +82,6 @@ if (import.meta.env.DEV || import.meta.env.VITE_DEBUG_HOOK === '1') installDebug
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('drive'))
   void import('./driveTuning').then((m) => m.installDriveTuning());
 
+fullscreenButton.mount();
+captionBar.mount();
 registerServiceWorker();

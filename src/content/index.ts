@@ -9,10 +9,37 @@ import errandsRaw from './errands.json';
 import minigamesRaw from './minigames.json';
 import missionsRaw from './missions.json';
 import shopRaw from './shop.json';
+import voiceCastRaw from './voiceCast.json';
 import voiceRaw from './voice.json';
 
 export const VoiceLines = z.record(z.string(), z.string().min(1));
 export type VoiceLines = z.infer<typeof VoiceLines>;
+
+export const SpeakerRoleSchema = z.enum([
+  'narrator',
+  'copChief',
+  'fireChief',
+  'foreman',
+  'robber',
+  'mayor',
+  'shopkeeper',
+  'townsperson',
+  'pastor',
+  'animal',
+]);
+export const VoiceCast = z.object({
+  roles: z.record(
+    SpeakerRoleSchema,
+    z.object({
+      label: z.string().min(1),
+      chirp3: z.string().min(1),
+      neural2: z.string().min(1),
+      speakingRate: z.number().positive(),
+    }),
+  ),
+  lines: z.record(z.string(), SpeakerRoleSchema),
+});
+export type VoiceCast = z.infer<typeof VoiceCast>;
 
 export interface Content {
   missions: Mission[];
@@ -20,6 +47,7 @@ export interface Content {
   minigames: MinigameDef[];
   shop: ShopItem[];
   voice: VoiceLines;
+  voiceCast: VoiceCast;
   /** Build It! pictures, one per build spot (spec 008). */
   blueprints: Blueprint[];
 }
@@ -42,6 +70,7 @@ export function loadContent(): Content {
     minigames: parse('minigames.json', MinigameList, minigamesRaw),
     shop: parse('shop.json', ShopList, shopRaw),
     voice: parse('voice.json', VoiceLines, voiceRaw),
+    voiceCast: parse('voiceCast.json', VoiceCast, voiceCastRaw),
     blueprints: parse('blueprints.json', BlueprintList, blueprintsRaw),
   };
 }

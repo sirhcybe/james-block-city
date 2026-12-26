@@ -5,6 +5,7 @@ import type { IconName } from '../art/icons';
 import { iconKey } from '../art/menu';
 import { RS } from '../art/renderScale';
 import { UI } from '../art/ui';
+import { fullscreenButton } from '../ui/fullscreen';
 import { GAME_H, GAME_W } from '../config';
 import type { InputMapper } from '../input/InputMapper';
 import type { GameState } from '../systems/GameState';
@@ -67,6 +68,9 @@ export class HudScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    fullscreenButton.setPlacement('hud-right');
+    this.events.on(Phaser.Scenes.Events.WAKE, () => fullscreenButton.setPlacement('hud-right'));
+    this.events.on(Phaser.Scenes.Events.SLEEP, () => fullscreenButton.setPlacement('top-right'));
     const state = this.registry.get(STATE_KEY) as GameState;
     this.state = state;
 
