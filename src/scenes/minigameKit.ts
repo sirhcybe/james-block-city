@@ -1,11 +1,31 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio/sfx';
 import { voice } from '../audio/voice';
+import {
+  bakeCanvas,
+  circlePath,
+  clipped,
+  css,
+  ellipsePath,
+  paint,
+  polyPath,
+  roundRectPath,
+} from '../art/bake';
+import { darken, lighten, mix } from '../art/color';
 import { HUD } from '../art/hud';
 import type { IconName } from '../art/icons';
 import { iconKey, MENU } from '../art/menu';
+import {
+  burstConfetti,
+  burstPuff,
+  burstStars,
+  cloudTexture,
+  createSunburst,
+  drawBevelRoundButton,
+  drawBush,
+  drawTree,
+} from '../art/minigameFx';
 import { RS } from '../art/renderScale';
-import { bakeIcon } from '../art/ui';
 import { GAME_H, GAME_W, PALETTE } from '../config';
 import type { GameState } from '../systems/GameState';
 import { Hearts, heartsFor, levelFor, starMeter, Streak } from '../systems/round';
@@ -32,59 +52,136 @@ const BAR = {
 
 export type Backdrop = 'sky' | 'site';
 
+const MG_CLOUD = 'mg-cloud';
+const MG_TOPBAR = 'mg-topbar';
+const MG_RETRY_BTN = 'mg-oops-retry';
+
+/** Draw a glossy rounded bar fill inside a Phaser Graphics object centred vertically on y=0. */
+function drawBarFill(
+  g: Phaser.GameObjects.Graphics,
+  w: number,
+  h: number,
+  color: number,
+  radius: number,
+): void {
+  g.clear();
+  const clamped = Math.max(0, w);
+  if (clamped < 2) return;
+  const r = Math.min(radius, h / 2, clamped / 2);
+  g.fillStyle(darken(color, 0.14), 1);
+  g.fillRoundedRect(0, -h / 2, clamped, h, r);
+  g.fillStyle(color, 1);
+  g.fillRoundedRect(0, -h / 2, clamped, Math.max(2, h - 4), r);
+  if (clamped > 10) {
+    g.fillStyle(lighten(color, 0.42), 0.72);
+    g.fillRoundedRect(3, -h / 2 + 2.5, clamped - 6, Math.max(2, h * 0.28), Math.max(1, r - 2));
+  }
+}
+
 /**
- * A friendly backdrop for a minigame: sky bands, a sun, drifting clouds and rolling hills.
- * Scenes draw their own stage on top.
+ * A friendly backdrop for a minigame: multi-band sky, glowing sun with rotating rays,
+ * seamless drifting clouds, and layered rolling hills with scenery silhouettes.
  */
 export function drawBackdrop(scene: Phaser.Scene, kind: Backdrop = 'sky'): void {
-  // Baked once into textures (redrawing big vector shapes every frame halved the frame rate on
-  // slow GPUs). The sky is soft, so it is baked at logical size; the cloud at full resolution.
   const key = `mg-backdrop-${kind}`;
-  bakeIcon(
-    scene,
-    key,
-    GAME_W,
-    GAME_H,
-    (g) => {
-      const bands = [0x8fd3ff, 0x9fdcff, 0xb3e4ff, 0xc9edff];
-      bands.forEach((c, i) =>
-        g.fillStyle(c, 1).fillRect(0, (GAME_H * i) / 4, GAME_W, GAME_H / 4 + 1),
-      );
-      g.fillStyle(0xfff3a0, 0.5).fillCircle(1150, 120, 78);
-      g.fillStyle(0xffe066, 1).fillCircle(1150, 120, 52);
-      const far = kind === 'site' ? 0xd9b97a : 0x9be07c;
-      const near = kind === 'site' ? 0xc9a060 : 0x7bd35a;
-      g.fillStyle(far, 1)
-        .fillEllipse(300, GAME_H + 40, 900, 420)
-        .fillEllipse(1050, GAME_H + 60, 800, 380);
-      g.fillStyle(near, 1).fillEllipse(680, GAME_H + 130, 1700, 420);
-    },
-    1,
-  );
+  if (!scene.textures.exists(key)) {
+    bakeCanvas(scene, key, GAME_W, GAME_H, (ctx) => {
+      // Crisp stepped sky bands (matches title screen style).
+      const bands = 6;
+      const bandH = Math.ceil(GAME_H / bands);
+      for (let i = 0; i < bands; i++) {
+        const top = kind === 'site' ? 0x7ecbff : 0x85d0ff;
+        const bot = kind === 'site' ? 0xd9f1ff : 0xcceeff;
+        ctx.fillStyle = css(mix(top, bot, i / (bands - 1)));
+        ctx.fillRect(0, i * bandH, GAME_W, bandH + 1);
+      }
+      // Sun halo + crisp warm disc.
+      circlePath(ctx, 1150, 120, 92);
+      paint(ctx, 0xfff5b0, null, 0, 0.25);
+      circlePath(ctx, 1150, 120, 72);
+      paint(ctx, 0xfff3a0, null, 0, 0.45);
+      circlePath(ctx, 1150, 120, 52);
+      paint(ctx, 0xffe066, null);
+      circlePath(ctx, 1138, 108, 34);
+      paint(ctx, 0xffef9e, null, 0, 0.45);
+
+      if (kind === 'site') {
+        // Distant pale city skyline silhouette behind the sandy construction hills.
+        ctx.fillStyle = css(0x9fd2f0, 0.65);
+        const skyline: [number, number, number][] = [
+          [20, 520, 70],
+          [100, 460, 86],
+          [198, 495, 62],
+          [270, 430, 92],
+          [380, 480, 74],
+          [870, 470, 88],
+          [972, 425, 96],
+          [1082, 485, 68],
+          [1160, 455, 86],
+        ];
+        for (const [bx, by, bw] of skyline) {
+          ctx.fillRect(bx, by, bw, GAME_H - by);
+          ctx.fillStyle = css(0xffffff, 0.3);
+          for (let wy = by + 18; wy < GAME_H - 140; wy += 28) {
+            for (let wx = bx + 12; wx < bx + bw - 18; wx += 22) {
+              ctx.fillRect(wx, wy, 12, 16);
+            }
+          }
+          ctx.fillStyle = css(0x9fd2f0, 0.65);
+        }
+        // Layered sandy construction hills with crisp ridge lips.
+        ellipsePath(ctx, 290, GAME_H + 34, 470, 215);
+        paint(ctx, 0xdfc184, null);
+        ellipsePath(ctx, 1040, GAME_H + 54, 420, 195);
+        paint(ctx, 0xd8b878, null);
+        ellipsePath(ctx, 680, GAME_H + 124, 870, 210);
+        paint(ctx, 0xc8a060, null);
+        ellipsePath(ctx, 680, GAME_H + 132, 870, 204);
+        paint(ctx, 0xbd9454, null, 0, 0.45);
+      } else {
+        // Distant pale blue-green hills.
+        ellipsePath(ctx, 260, GAME_H + 40, 490, 235);
+        paint(ctx, 0xa8e0b2, null, 0, 0.7);
+        ellipsePath(ctx, 1080, GAME_H + 48, 450, 215);
+        paint(ctx, 0xa8e0b2, null, 0, 0.7);
+        // Main rolling green hills with gentle top-light ridge highlights.
+        ellipsePath(ctx, 300, GAME_H + 44, 460, 210);
+        paint(ctx, 0x93dc74, null);
+        ellipsePath(ctx, 1040, GAME_H + 62, 410, 190);
+        paint(ctx, 0x9de280, null);
+        // Tiny distant background trees on the hills (soft contrast, no heavy outlines).
+        drawTree(ctx, 132, 578, 0.56, 0x62c459, 0);
+        drawTree(ctx, 196, 566, 0.44, 0x5ab850, 0);
+        drawTree(ctx, 1140, 588, 0.52, 0x62c459, 0);
+        ellipsePath(ctx, 680, GAME_H + 126, 870, 210);
+        paint(ctx, PALETTE.grass, null);
+        drawBush(ctx, 168, 632, 76, 38, 0x60c04e, 0);
+        drawBush(ctx, 1110, 638, 86, 42, 0x60c04e, 0);
+      }
+    });
+  }
   scene.add.image(0, 0, key).setOrigin(0, 0).setDepth(-20);
-  bakeIcon(scene, MG_CLOUD, 200, 90, (g, s) => {
-    g.fillStyle(0xffffff, 0.95);
-    g.fillEllipse(100 * s, 56 * s, 150 * s, 46 * s)
-      .fillEllipse(64 * s, 38 * s, 80 * s, 46 * s)
-      .fillEllipse(130 * s, 32 * s, 96 * s, 56 * s);
-  });
-  // Clouds that drift across and come round again.
+  // Subtle rotating sun rays behind clouds and stage.
+  createSunburst(scene, 1150, 120, 260, 10, 0xfff5a8, 0.16, -19.5);
+  // Seamless shaded cloud texture (no overlapping ellipse seams!).
+  cloudTexture(scene, MG_CLOUD, false, 0xffffff, 0xdff0ff);
+  // Clouds that drift across and wrap smoothly.
   for (let i = 0; i < 4; i++) {
-    const y = 130 + i * 58 + (i % 2) * 20;
+    const y = 132 + i * 54 + (i % 2) * 18;
     const c = scene.add
-      .image(-200 + i * 380, y, MG_CLOUD)
-      .setScale((0.7 + (i % 3) * 0.2) / RS)
+      .image(-180 + i * 380, y, MG_CLOUD)
+      .setScale((0.72 + (i % 3) * 0.18) / RS)
       .setDepth(-19);
     scene.tweens.add({
       targets: c,
       x: GAME_W + 220,
-      duration: (60 + i * 14) * 1000 * ((GAME_W + 220 - c.x) / (GAME_W + 420)),
+      duration: (58 + i * 14) * 1000 * ((GAME_W + 220 - c.x) / (GAME_W + 420)),
       onComplete: () => {
         c.x = -220;
         scene.tweens.add({
           targets: c,
           x: GAME_W + 220,
-          duration: (60 + i * 14) * 1000,
+          duration: (58 + i * 14) * 1000,
           repeat: -1,
         });
       },
@@ -92,17 +189,9 @@ export function drawBackdrop(scene: Phaser.Scene, kind: Backdrop = 'sky'): void 
   }
 }
 
-const MG_CLOUD = 'mg-cloud';
-const MG_TOPBAR = 'mg-topbar';
-
 /**
- * Shared bones of every minigame scene (spec 003+, top bar and hearts from spec 008): launched
- * over the paused city with `{ id, plays }`. Every game shows the same top bar: its picture and
- * score, a star meter that fills toward the 2- and 3-star marks, a time bar, and hearts where the
- * game has them. Inside a round the game levels up every few points. A mistake costs a heart;
- * with none left the round stops with a friendly "Oops!" and a retry button (no coins, nothing
- * lost, more hearts next time). A finished round pays by score tier through GameState, shows
- * stars + coins + a big check button, then returns to the city.
+ * Shared bones of every minigame scene (spec 003+, top bar and hearts from spec 008, polished
+ * in spec 013).
  */
 export abstract class MinigameScene extends Phaser.Scene {
   protected id = '';
@@ -121,10 +210,12 @@ export abstract class MinigameScene extends Phaser.Scene {
   private quitBtn: Phaser.GameObjects.Image | null = null;
   private scoreLabel: Phaser.GameObjects.Text | null = null;
   private shownScore = 0;
-  private meterFill: Phaser.GameObjects.Rectangle | null = null;
+  private meterFill: Phaser.GameObjects.Graphics | null = null;
+  private meterProxy = { w: 0 };
   private meterStars: Phaser.GameObjects.Image[] = [];
   private shownStars = 1;
-  private timeFill: Phaser.GameObjects.Rectangle | null = null;
+  private timeFill: Phaser.GameObjects.Graphics | null = null;
+  private lastLowTime = false;
   private heartImgs: Phaser.GameObjects.Image[] = [];
 
   init(data: { id?: string; plays?: number; fails?: number; durationSec?: number }): void {
@@ -140,7 +231,9 @@ export abstract class MinigameScene extends Phaser.Scene {
     this.hearts = new Hearts(heartsFor(this.def.hearts, this.fails));
     this.scoreLabel = null;
     this.meterFill = null;
+    this.meterProxy = { w: 0 };
     this.timeFill = null;
+    this.lastLowTime = false;
     this.meterStars = [];
     this.heartImgs = [];
     this.shownScore = 0;
@@ -175,46 +268,80 @@ export abstract class MinigameScene extends Phaser.Scene {
   /** Draw the shared top bar. Call once from create(), after the scene's own background. */
   protected addTopBar(icon: IconName): void {
     const D = 30;
-    // The plate, the bar frames and the clock never change: one baked texture.
-    bakeIcon(this, MG_TOPBAR, GAME_W, 96, (g, s) => {
-      g.fillStyle(0x2b2d42, 0.28).fillRoundedRect(14 * s, 12 * s, 216 * s, 68 * s, 34 * s);
-      const m = BAR.meter;
-      g.fillStyle(0x2b2d42, 1).fillRoundedRect(
-        (m.x - 5) * s,
-        (m.y - m.h / 2 - 5) * s,
-        (m.w + 10) * s,
-        (m.h + 10) * s,
-        18 * s,
-      );
-      g.fillStyle(0xffffff, 0.92).fillRoundedRect(
-        m.x * s,
-        (m.y - m.h / 2) * s,
-        m.w * s,
-        m.h * s,
-        13 * s,
-      );
-      const t = BAR.time;
-      g.fillStyle(0x2b2d42, 1).fillRoundedRect(
-        (t.x - 5) * s,
-        (t.y - t.h / 2 - 5) * s,
-        (t.w + 10) * s,
-        (t.h + 10) * s,
-        14 * s,
-      );
-      g.fillStyle(0xffffff, 0.92).fillRoundedRect(
-        t.x * s,
-        (t.y - t.h / 2) * s,
-        t.w * s,
-        t.h * s,
-        9 * s,
-      );
-      const cx = (t.x - 30) * s;
-      const cy = t.y * s;
-      g.fillStyle(0xffffff, 1).fillCircle(cx, cy, 17 * s);
-      g.lineStyle(4 * s, PALETTE.outline, 1).strokeCircle(cx, cy, 17 * s);
-      g.lineBetween(cx, cy, cx, cy - 10 * s);
-      g.lineBetween(cx, cy, cx + 8 * s, cy + 3 * s);
-    });
+    const OL = PALETTE.outline;
+    if (!this.textures.exists(MG_TOPBAR)) {
+      bakeCanvas(this, MG_TOPBAR, GAME_W * RS, 100 * RS, (ctx) => {
+        ctx.scale(RS, RS);
+        // Outlined bevelled score pill (top-left).
+        roundRectPath(ctx, 14, 15, 218, 68, 34);
+        paint(ctx, OL, null, 0, 0.25);
+        roundRectPath(ctx, 14, 11, 218, 68, 34);
+        paint(ctx, 0x2b3e63, null, 0, 0.88);
+        clipped(ctx, () => {
+          ctx.fillStyle = css(0x476599, 0.65);
+          ctx.fillRect(14, 11, 218, 28);
+        });
+        roundRectPath(ctx, 14, 11, 218, 68, 34);
+        paint(ctx, null, OL, 5);
+        // Star meter track with drop shadow & recessed gloss track.
+        const m = BAR.meter;
+        roundRectPath(ctx, m.x - 5, m.y - m.h / 2 - 2, m.w + 10, m.h + 10, 18);
+        paint(ctx, OL, null, 0, 0.22);
+        roundRectPath(ctx, m.x - 5, m.y - m.h / 2 - 5, m.w + 10, m.h + 10, 18);
+        paint(ctx, OL, null);
+        roundRectPath(ctx, m.x, m.y - m.h / 2, m.w, m.h, 13);
+        paint(ctx, 0xeef2f7, null);
+        clipped(ctx, () => {
+          ctx.fillStyle = css(0xd2d8e4);
+          ctx.fillRect(m.x, m.y - m.h / 2, m.w, 6);
+        });
+        // Time bar track.
+        const t = BAR.time;
+        roundRectPath(ctx, t.x - 5, t.y - t.h / 2 - 2, t.w + 10, t.h + 10, 14);
+        paint(ctx, OL, null, 0, 0.22);
+        roundRectPath(ctx, t.x - 5, t.y - t.h / 2 - 5, t.w + 10, t.h + 10, 14);
+        paint(ctx, OL, null);
+        roundRectPath(ctx, t.x, t.y - t.h / 2, t.w, t.h, 9);
+        paint(ctx, 0xeef2f7, null);
+        clipped(ctx, () => {
+          ctx.fillStyle = css(0xd2d8e4);
+          ctx.fillRect(t.x, t.y - t.h / 2, t.w, 5);
+        });
+        // Bevelled pocket-watch clock icon beside the time bar.
+        const cx = t.x - 32;
+        const cy = t.y;
+        circlePath(ctx, cx, cy + 3, 18);
+        paint(ctx, OL, null, 0, 0.22);
+        // Little top button & side ears.
+        roundRectPath(ctx, cx - 5, cy - 23, 10, 8, 3);
+        paint(ctx, PALETTE.coinGold, OL, 3.5);
+        circlePath(ctx, cx, cy, 18);
+        paint(ctx, 0xffffff, OL, 4.5);
+        circlePath(ctx, cx, cy, 13);
+        paint(ctx, 0xf2f6fc, null);
+        // Clock tick marks (12, 3, 6, 9).
+        ctx.strokeStyle = css(OL, 0.45);
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * 10, cy + Math.sin(a) * 10);
+          ctx.lineTo(cx + Math.cos(a) * 13, cy + Math.sin(a) * 13);
+          ctx.stroke();
+        }
+        // Clock hands & centre pin.
+        ctx.strokeStyle = css(OL);
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx, cy - 9);
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + 7.5, cy + 3);
+        ctx.stroke();
+        circlePath(ctx, cx, cy, 2.8);
+        paint(ctx, PALETTE.fireRed, null);
+      });
+    }
     this.add
       .image(0, 0, MG_TOPBAR)
       .setOrigin(0, 0)
@@ -229,33 +356,29 @@ export abstract class MinigameScene extends Phaser.Scene {
       .setOrigin(0, 0.5)
       .setDepth(D + 1);
 
-    // Star meter: fills toward the 3-star score; the stars light up as it passes them.
+    // Star meter: true rounded glossy bar inside the recessed track.
     const m = BAR.meter;
     const marks = starMeter(0, this.def.tiers);
-    this.meterFill = this.add
-      .rectangle(m.x, m.y, 1, m.h, PALETTE.coinGold)
-      .setOrigin(0, 0.5)
-      .setDepth(D + 1);
+    this.meterFill = this.add.graphics({ x: m.x, y: m.y }).setDepth(D + 1);
+    drawBarFill(this.meterFill, 0, m.h, PALETTE.coinGold, 13);
     this.meterStars = [0, marks.mark2, 1].map((k, i) =>
       this.add
         .image(m.x + m.w * k, m.y, i === 0 ? HUD.star : HUD.starEmpty)
-        .setScale(0.44 / RS)
+        .setScale(0.46 / RS)
         .setDepth(D + 2),
     );
 
-    // Time bar with a little clock: it empties as the round runs out.
+    // Time bar: rounded glossy bar emptying smoothly.
     const t = BAR.time;
-    this.timeFill = this.add
-      .rectangle(t.x, t.y, t.w, t.h, PALETTE.harborTeal)
-      .setOrigin(0, 0.5)
-      .setDepth(D + 1);
+    this.timeFill = this.add.graphics({ x: t.x, y: t.y }).setDepth(D + 1);
+    drawBarFill(this.timeFill, t.w, t.h, PALETTE.harborTeal, 9);
 
     // Hearts (only in games that have them).
     for (let i = 0; i < this.hearts.max; i++) {
       this.heartImgs.push(
         this.add
           .image(BAR.hearts.x + i * BAR.hearts.gap, BAR.hearts.y, iconKey('heart'))
-          .setScale(0.3 / RS)
+          .setScale(0.32 / RS)
           .setDepth(D + 1),
       );
     }
@@ -280,18 +403,26 @@ export abstract class MinigameScene extends Phaser.Scene {
           yoyo: true,
         });
       const meter = starMeter(score, this.def.tiers);
-      if (this.meterFill)
+      if (this.meterFill) {
+        const targetW = BAR.meter.w * meter.fill;
+        this.tweens.killTweensOf(this.meterProxy);
         this.tweens.add({
-          targets: this.meterFill,
-          width: Math.max(1, BAR.meter.w * meter.fill),
-          duration: 220,
+          targets: this.meterProxy,
+          w: targetW,
+          duration: 240,
           ease: 'Quad.easeOut',
+          onUpdate: () => {
+            if (this.meterFill)
+              drawBarFill(this.meterFill, this.meterProxy.w, BAR.meter.h, PALETTE.coinGold, 13);
+          },
         });
+      }
       if (meter.stars > this.shownStars) {
         for (let i = this.shownStars; i < meter.stars; i++) {
           const st = this.meterStars[i];
           if (!st) continue;
           st.setTexture(HUD.star);
+          burstStars(this, st.x, st.y, 6, 48, 0.2, 34);
           this.tweens.add({
             ease: 'Sine.easeInOut',
             targets: st,
@@ -312,8 +443,20 @@ export abstract class MinigameScene extends Phaser.Scene {
     }
     if (this.timeFill) {
       const left = Math.max(0, 1 - elapsed / Math.max(1, durationSec));
-      this.timeFill.width = Math.max(1, BAR.time.w * left);
-      this.timeFill.setFillStyle(left < 0.2 ? PALETTE.fireRed : PALETTE.harborTeal);
+      const low = left < 0.2;
+      const color = low ? PALETTE.fireRed : PALETTE.harborTeal;
+      drawBarFill(this.timeFill, BAR.time.w * left, BAR.time.h, color, 9);
+      if (low && !this.lastLowTime) {
+        this.lastLowTime = true;
+        this.tweens.add({
+          targets: this.timeFill,
+          alpha: 0.65,
+          duration: 280,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      }
     }
     return this.level;
   }
@@ -326,42 +469,30 @@ export abstract class MinigameScene extends Phaser.Scene {
   private levelUp(): void {
     sfx.play('tada', 1.4, 0.5);
     voice.say('level-up', { minGapMs: 20000 });
+    burstStars(this, GAME_W / 2, 150, 8, 120, 0.26, 35);
     const banner = this.add
       .container(GAME_W / 2, 150)
       .setDepth(36)
       .setScale(0);
     const g = this.add.graphics();
+    g.fillStyle(PALETTE.outline, 0.25).fillRoundedRect(-150, -37, 300, 88, 44);
     g.fillStyle(PALETTE.coinGold, 1).fillRoundedRect(-150, -44, 300, 88, 44);
+    g.fillStyle(lighten(PALETTE.coinGold, 0.35), 0.7).fillRoundedRect(-138, -36, 276, 22, 11);
     g.lineStyle(6, PALETTE.outline, 1).strokeRoundedRect(-150, -44, 300, 88, 44);
     banner.add(g);
-    // Picture only: an up arrow and the level as stars-in-a-row dots.
+    // Picture only: an up arrow and the level number.
     const arrow = this.add.graphics();
-    arrow.fillStyle(0xffffff, 1);
-    arrow.fillPoints(
-      [
-        { x: -110, y: 8 },
-        { x: -84, y: -26 },
-        { x: -58, y: 8 },
-        { x: -72, y: 8 },
-        { x: -72, y: 28 },
-        { x: -96, y: 28 },
-        { x: -96, y: 8 },
-      ],
-      true,
-    );
-    arrow.lineStyle(4, PALETTE.outline, 1);
-    arrow.strokePoints(
-      [
-        { x: -110, y: 8 },
-        { x: -84, y: -26 },
-        { x: -58, y: 8 },
-        { x: -72, y: 8 },
-        { x: -72, y: 28 },
-        { x: -96, y: 28 },
-        { x: -96, y: 8 },
-      ],
-      true,
-    );
+    const pts = [
+      { x: -110, y: 8 },
+      { x: -84, y: -26 },
+      { x: -58, y: 8 },
+      { x: -72, y: 8 },
+      { x: -72, y: 28 },
+      { x: -96, y: 28 },
+      { x: -96, y: 8 },
+    ];
+    arrow.fillStyle(0xffffff, 1).fillPoints(pts, true);
+    arrow.lineStyle(4, PALETTE.outline, 1).strokePoints(pts, true);
     banner.add(arrow);
     banner.add(
       this.add.text(30, 0, `${this.level}`, { ...BIG_TEXT, fontSize: '56px' }).setOrigin(0.5),
@@ -381,24 +512,34 @@ export abstract class MinigameScene extends Phaser.Scene {
   // Good / oops
   // ---------------------------------------------------------------------------------------------
 
-  /** Something went right at (x, y): a "+n" floats up, and the streak grows (hearts come back). */
+  /** Something went right at (x, y): a "+n" floats up with sparkles, and the streak grows. */
   protected good(x: number, y: number, n = 1): void {
     const t = this.add
-      .text(x, y, `+${n}`, { ...BIG_TEXT, fontSize: '40px', color: '#FFD23F' })
+      .text(x, y, `+${n}`, { ...BIG_TEXT, fontSize: '42px', color: '#FFD23F' })
       .setOrigin(0.5)
+      .setScale(0.4)
       .setDepth(34);
     this.tweens.add({
       targets: t,
-      y: y - 70,
-      alpha: 0,
-      duration: 700,
-      ease: 'Quad.easeOut',
-      onComplete: () => t.destroy(),
+      scale: 1.08,
+      duration: 140,
+      ease: 'Back.easeOut',
+      onComplete: () => {
+        this.tweens.add({
+          targets: t,
+          y: y - 74,
+          alpha: 0,
+          duration: 620,
+          ease: 'Quad.easeOut',
+          onComplete: () => t.destroy(),
+        });
+      },
     });
     if (this.streak.hit() && this.hearts.gain()) {
       const img = this.heartImgs[this.hearts.left - 1];
       if (img) {
         img.setAlpha(1).clearTint();
+        burstStars(this, img.x, img.y, 5, 36, 0.16, 33);
         this.tweens.add({
           ease: 'Quad.easeOut',
           targets: img,
@@ -412,7 +553,7 @@ export abstract class MinigameScene extends Phaser.Scene {
     }
   }
 
-  /** A mistake: lose a heart (a little shake). With none left the round stops with "Oops!". */
+  /** A mistake: lose a heart (a little shake + puff). With none left the round stops with "Oops!". */
   protected oops(): void {
     if (this.done) return;
     this.streak.miss();
@@ -420,6 +561,7 @@ export abstract class MinigameScene extends Phaser.Scene {
     const last = this.hearts.lose();
     const img = this.heartImgs[this.hearts.left];
     if (img) {
+      burstPuff(this, img.x, img.y, 0x9ea5b5, 4, 34, 33, -12);
       this.tweens.add({
         ease: 'Quad.easeOut',
         targets: img,
@@ -435,26 +577,83 @@ export abstract class MinigameScene extends Phaser.Scene {
 
   private failed = false;
 
+  private ensureRetryButton(): void {
+    if (this.textures.exists(MG_RETRY_BTN)) return;
+    bakeCanvas(this, MG_RETRY_BTN, 200 * RS, 206 * RS, (ctx) => {
+      ctx.scale(RS, RS);
+      const cx = 100;
+      const cy = 98;
+      drawBevelRoundButton(ctx, cx, cy, 88, PALETTE.grass, 7);
+      // Seamless outlined circular retry arrow centred cleanly in the dome.
+      const r = 37;
+      const drawArrow = (lw: number, color: number) => {
+        ctx.strokeStyle = css(color);
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, -Math.PI * 0.25, Math.PI * 1.28, false);
+        ctx.stroke();
+        // Triangular arrowhead at the end angle (-0.25*PI = top-right).
+        const tipX = cx + Math.cos(-Math.PI * 0.25) * r;
+        const tipY = cy + Math.sin(-Math.PI * 0.25) * r;
+        ctx.save();
+        ctx.translate(tipX, tipY);
+        ctx.rotate(Math.PI * 0.22);
+        polyPath(ctx, [
+          [-20, -13],
+          [16, 0],
+          [-20, 13],
+        ]);
+        if (color === PALETTE.outline) {
+          paint(ctx, color, color, lw - 10);
+        } else {
+          paint(ctx, color, null);
+        }
+        ctx.restore();
+      };
+      drawArrow(22, PALETTE.outline);
+      drawArrow(11, 0xffffff);
+    });
+  }
+
   /** Out of hearts: a friendly "Oops!" with a go-again button. No coins, and nothing lost. */
   fail(): void {
     if (this.done) return;
     this.done = true;
     this.failed = true;
     this.quitBtn?.destroy();
+    this.ensureRetryButton();
     sfx.play('shrug');
     voice.say('minigame-oops', { interrupt: true });
-    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x000000, 0.4).setOrigin(0, 0).setDepth(40);
-    // Three grey hearts, then the next try's hearts pop in over them.
+    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x162038, 0.48).setOrigin(0, 0).setDepth(40);
+    // Friendly bevelled cream card keeping the hearts cleanly separated from scene art.
     const next = heartsFor(this.def.hearts, this.fails + 1);
+    const cardW = Math.max(460, next * 82 + 120);
+    const cardH = 160;
+    const card = this.add
+      .graphics()
+      .setDepth(41)
+      .setScale(0.6)
+      .setPosition(GAME_W / 2, 232);
+    card
+      .fillStyle(PALETTE.outline, 0.28)
+      .fillRoundedRect(-cardW / 2, -cardH / 2 + 10, cardW, cardH, 34);
+    card.fillStyle(0xfff9ea, 1).fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 34);
+    card
+      .lineStyle(4, 0xffffff, 0.85)
+      .strokeRoundedRect(-cardW / 2 + 8, -cardH / 2 + 8, cardW - 16, cardH - 16, 26);
+    card
+      .lineStyle(7, PALETTE.outline, 1)
+      .strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 34);
+    this.tweens.add({ targets: card, scale: 1, duration: 240, ease: 'Back.easeOut' });
     for (let i = 0; i < next; i++) {
       const h = this.add
-        .image(GAME_W / 2 + (i - (next - 1) / 2) * 76, 230, iconKey('heart'))
+        .image(GAME_W / 2 + (i - (next - 1) / 2) * 76, 232, iconKey('heart'))
         .setScale(0)
-        .setDepth(41);
+        .setDepth(42);
       this.tweens.add({
         targets: h,
-        scale: 0.55 / RS,
-        delay: 250 + i * 110,
+        scale: 0.56 / RS,
+        delay: 220 + i * 100,
         duration: 260,
         ease: 'Back.easeOut',
       });
@@ -468,16 +667,14 @@ export abstract class MinigameScene extends Phaser.Scene {
       b.once('pointerup', cb);
       return b;
     };
-    const plate = this.add.graphics().setDepth(41);
-    plate.fillStyle(0x000000, 0.25).fillCircle(GAME_W / 2 + 84, 446, 92);
-    plate.fillStyle(PALETTE.grass, 1).fillCircle(GAME_W / 2 + 80, 440, 92);
-    plate.lineStyle(7, PALETTE.outline, 1).strokeCircle(GAME_W / 2 + 80, 440, 92);
-    const again = button(GAME_W / 2 + 80, iconKey('retry'), 1.15, () => this.retry());
+    // Back stays at (490, 440) and Retry stays at (720, 440).
+    const again = button(GAME_W / 2 + 80, MG_RETRY_BTN, 1.0, () => this.retry());
     this.tweens.add({
       ease: 'Sine.easeInOut',
       targets: again,
-      angle: -18,
-      duration: 500,
+      scale: 1.06 / RS,
+      angle: { from: -6, to: 6 },
+      duration: 560,
       yoyo: true,
       repeat: -1,
     });
@@ -502,7 +699,7 @@ export abstract class MinigameScene extends Phaser.Scene {
     });
   }
 
-  /** End of the round: pay by tier, show it, then go back to the city. */
+  /** End of the round: pay by tier, celebrate with sunburst + confetti, then return to city. */
   finish(): void {
     if (this.done) return;
     this.done = true;
@@ -510,42 +707,81 @@ export abstract class MinigameScene extends Phaser.Scene {
     const coins = this.state.finishMinigame(this.id, this.score);
     voice.say('minigame-done', { interrupt: true });
     sfx.play('tada');
-    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x000000, 0.35).setOrigin(0, 0).setDepth(40);
+    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x162038, 0.4).setOrigin(0, 0).setDepth(40);
+    // Warm spinning sunburst behind the reward card.
+    createSunburst(this, GAME_W / 2, 260, 480, 14, 0xfff3a0, 0.24, 40.5);
+    // Bevelled reward card framing stars + coin pay.
+    const cardW = 540;
+    const cardH = 310;
+    const card = this.add
+      .graphics()
+      .setDepth(41)
+      .setScale(0.6)
+      .setPosition(GAME_W / 2, 286);
+    card
+      .fillStyle(PALETTE.outline, 0.28)
+      .fillRoundedRect(-cardW / 2, -cardH / 2 + 12, cardW, cardH, 36);
+    card.fillStyle(0xfff9ea, 1).fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 36);
+    card
+      .fillStyle(0xffffff, 0.65)
+      .fillRoundedRect(-cardW / 2 + 16, -cardH / 2 + 14, cardW - 32, 34, 17);
+    card
+      .lineStyle(5, PALETTE.coinGold, 0.9)
+      .strokeRoundedRect(-cardW / 2 + 10, -cardH / 2 + 10, cardW - 20, cardH - 20, 28);
+    card
+      .lineStyle(7, PALETTE.outline, 1)
+      .strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 36);
+    this.tweens.add({ targets: card, scale: 1, duration: 280, ease: 'Back.easeOut' });
     const stars = coins >= 30 ? 3 : coins >= 15 ? 2 : 1;
+    burstConfetti(this, GAME_W / 2, 210, 28, 43, 280);
     for (let i = 0; i < 3; i++) {
       const s = this.add
         .image(
           GAME_W / 2 + (i - 1) * 130,
-          210 - (i === 1 ? 20 : 0),
+          224 - (i === 1 ? 20 : 0),
           i < stars ? HUD.star : HUD.starEmpty,
         )
         .setScale(0)
-        .setDepth(41);
+        .setDepth(42);
       this.tweens.add({
         targets: s,
-        scale: 1.1 / RS,
-        delay: 200 * i,
-        duration: 300,
+        scale: (i === 1 ? 1.24 : 1.08) / RS,
+        delay: 160 * i,
+        duration: 320,
         ease: 'Back.easeOut',
+        onComplete: () => {
+          if (i < stars) burstStars(this, s.x, s.y, 5, 56, 0.2, 43);
+        },
       });
     }
+    // Fix coin scale bug: previously tweened `coin` from 0.6 to 1 instead of 1.6 / RS!
+    const coinTarget = 1.6 / RS;
     const coin = this.add
-      .image(GAME_W / 2 - 60, 360, HUD.coin)
-      .setScale(1.6 / RS)
-      .setDepth(41);
+      .image(GAME_W / 2 - 74, 364, HUD.coin)
+      .setScale(0.6 / RS)
+      .setDepth(42);
     const txt = this.add
-      .text(GAME_W / 2 - 10, 360, `+${coins}`, {
+      .text(GAME_W / 2 - 14, 364, `+${coins}`, {
         ...BIG_TEXT,
         fontSize: '64px',
         color: '#FFD23F',
         strokeThickness: 10,
       })
       .setOrigin(0, 0.5)
-      .setDepth(41);
+      .setScale(0.6)
+      .setDepth(42);
     this.tweens.add({
-      targets: [coin, txt],
-      scale: { from: 0.6, to: 1 },
-      duration: 300,
+      targets: coin,
+      scale: coinTarget,
+      delay: 180,
+      duration: 320,
+      ease: 'Back.easeOut',
+    });
+    this.tweens.add({
+      targets: txt,
+      scale: 1,
+      delay: 180,
+      duration: 320,
       ease: 'Back.easeOut',
     });
     const back = this.add

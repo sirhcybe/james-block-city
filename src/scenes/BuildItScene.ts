@@ -1,13 +1,22 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio/sfx';
 import { voice } from '../audio/voice';
+import { bakeCanvas, circlePath, clipped, css, paint, roundRectPath } from '../art/bake';
 import { HUD } from '../art/hud';
 import type { IconName } from '../art/icons';
 import { iconKey } from '../art/menu';
+import {
+  burstConfetti,
+  burstPuff,
+  burstSparks,
+  burstStars,
+  createSunburst,
+  drawWoodGrain,
+  pulseRing,
+} from '../art/minigameFx';
 import { RS } from '../art/renderScale';
 import { darken, lighten } from '../art/color';
 import { GAME_H, GAME_W, PALETTE } from '../config';
-import { bakeIcon } from '../art/ui';
 import {
   BuildJobModel,
   DEFAULT_BLUEPRINT,
@@ -35,6 +44,11 @@ const MAT_COLOR: Record<Material, number> = {
   brick: 0xd8553f,
   steel: 0x8fa3bd,
 };
+const TOOL_MAT: Record<Tool, Material> = {
+  hammer: 'wood',
+  trowel: 'brick',
+  wrench: 'steel',
+};
 const SITE_ICON: Record<string, IconName> = {
   'practice-wall': 'brick',
   dock: 'dock',
@@ -52,10 +66,7 @@ interface PieceView {
 }
 
 /**
- * Build It! (spec 008): the Builder's build minigame, opened by the blaster at a build spot.
- * Drag the planks, bricks and beams from the tray onto the picture, then pick the tool that fixes
- * each one (hammer for wood, trowel for bricks, wrench for steel). No timer and no way to lose:
- * a wrong slot or tool just boings. Leaving part-way keeps the build spot waiting.
+ * Build It! (spec 008, polished in spec 013): the Builder's build minigame.
  */
 export class BuildItScene extends Phaser.Scene {
   private model!: BuildJobModel;
@@ -63,12 +74,15 @@ export class BuildItScene extends Phaser.Scene {
   private views: PieceView[] = [];
   private slotGhosts: Phaser.GameObjects.Graphics[] = [];
   private tools = new Map<Tool, Phaser.GameObjects.Container>();
+  private toolIcons = new Map<Tool, Phaser.GameObjects.Image>();
+  private toolGlows = new Map<Tool, Phaser.GameObjects.Arc>();
   private pips: Phaser.GameObjects.Arc[] = [];
   private origin = { x: 0, y: 0 };
   private closed = false;
   private busy = false;
   private saidTool = false;
   private toolPulse: Phaser.Tweens.Tween | null = null;
+  private glowPulse: Phaser.Tweens.Tween | null = null;
 
   constructor() {
     super('BuildIt');
@@ -82,37 +96,113 @@ export class BuildItScene extends Phaser.Scene {
     this.views = [];
     this.slotGhosts = [];
     this.tools = new Map();
+    this.toolIcons = new Map();
+    this.toolGlows = new Map();
     this.pips = [];
     this.closed = false;
     this.busy = false;
     this.saidTool = false;
     this.toolPulse = null;
+    this.glowPulse = null;
   }
 
   create(): void {
     this.cameras.main.setZoom(RS).setOrigin(0, 0);
     drawBackdrop(this, 'site');
-    // The paper, the tray and the tool board never change: baked once (redrawing them every
-    // frame was slow on phones with weak GPUs).
-    bakeIcon(this, BOARD_KEY, GAME_W, GAME_H, (g, s) => {
-      g.scaleCanvas(s, s);
-      // Blueprint paper with a grid.
-      g.fillStyle(0x000000, 0.18).fillRoundedRect(PAPER.x + 6, PAPER.y + 10, PAPER.w, PAPER.h, 22);
-      g.fillStyle(0x2f6fde, 1).fillRoundedRect(PAPER.x, PAPER.y, PAPER.w, PAPER.h, 22);
-      g.lineStyle(2, 0xffffff, 0.16);
-      for (let x = PAPER.x + 40; x < PAPER.x + PAPER.w; x += 40)
-        g.lineBetween(x, PAPER.y + 8, x, PAPER.y + PAPER.h - 8);
-      for (let y = PAPER.y + 40; y < PAPER.y + PAPER.h; y += 40)
-        g.lineBetween(PAPER.x + 8, y, PAPER.x + PAPER.w - 8, y);
-      g.lineStyle(6, PALETTE.outline, 1).strokeRoundedRect(PAPER.x, PAPER.y, PAPER.w, PAPER.h, 22);
-      // Tray shelf.
-      g.fillStyle(0x7a5230, 1).fillRoundedRect(140, TRAY_Y - 78, GAME_W - 160, 160, 18);
-      g.fillStyle(0x9c6b3f, 1).fillRoundedRect(140, TRAY_Y - 78, GAME_W - 160, 146, 18);
-      g.lineStyle(6, PALETTE.outline, 1).strokeRoundedRect(140, TRAY_Y - 78, GAME_W - 160, 160, 18);
-      // Tool board.
-      g.fillStyle(0xf3e3c0, 1).fillRoundedRect(TOOL_X - 100, 90, 200, 420, 22);
-      g.lineStyle(6, PALETTE.outline, 1).strokeRoundedRect(TOOL_X - 100, 90, 200, 420, 22);
-    });
+    // Detailed blueprint drafting paper, grained timber tray, and riveted pegboard tool panel.
+    if (!this.textures.exists(BOARD_KEY)) {
+      const OL = PALETTE.outline;
+      bakeCanvas(this, BOARD_KEY, GAME_W * RS, GAME_H * RS, (ctx) => {
+        ctx.scale(RS, RS);
+        // Blueprint paper with shadow, drafting grid, double white border & corner tape.
+        roundRectPath(ctx, PAPER.x + 7, PAPER.y + 11, PAPER.w, PAPER.h, 22);
+        paint(ctx, OL, null, 0, 0.22);
+        roundRectPath(ctx, PAPER.x, PAPER.y, PAPER.w, PAPER.h, 22);
+        paint(ctx, 0x2f6fde, null);
+        clipped(ctx, () => {
+          ctx.fillStyle = css(lighten(0x2f6fde, 0.16));
+          ctx.fillRect(PAPER.x, PAPER.y, PAPER.w, 24);
+          ctx.fillStyle = css(darken(0x2f6fde, 0.15));
+          ctx.fillRect(PAPER.x, PAPER.y + PAPER.h - 22, PAPER.w, 24);
+          ctx.strokeStyle = css(0xffffff, 0.17);
+          ctx.lineWidth = 2;
+          for (let x = PAPER.x + 40; x < PAPER.x + PAPER.w; x += 40) {
+            ctx.beginPath();
+            ctx.moveTo(x, PAPER.y + 8);
+            ctx.lineTo(x, PAPER.y + PAPER.h - 8);
+            ctx.stroke();
+          }
+          for (let y = PAPER.y + 40; y < PAPER.y + PAPER.h; y += 40) {
+            ctx.beginPath();
+            ctx.moveTo(PAPER.x + 8, y);
+            ctx.lineTo(PAPER.x + PAPER.w - 8, y);
+            ctx.stroke();
+          }
+        });
+        roundRectPath(ctx, PAPER.x + 12, PAPER.y + 12, PAPER.w - 24, PAPER.h - 24, 14);
+        paint(ctx, null, 0xffffff, 2.5, 0.45);
+        roundRectPath(ctx, PAPER.x, PAPER.y, PAPER.w, PAPER.h, 22);
+        paint(ctx, null, OL, 6);
+        // Cute drafting masking-tape strips on the top corners.
+        for (const [tx, rot] of [
+          [PAPER.x + 34, -0.52],
+          [PAPER.x + PAPER.w - 34, 0.52],
+        ] as const) {
+          ctx.save();
+          ctx.translate(tx, PAPER.y + 8);
+          ctx.rotate(rot);
+          roundRectPath(ctx, -28, -9, 56, 18, 3);
+          paint(ctx, 0xfff3c4, OL, 2.5, 0.88);
+          ctx.restore();
+        }
+        // Wooden parts tray shelf with bevel, wood grain & plank rim.
+        roundRectPath(ctx, 146, TRAY_Y - 70, GAME_W - 160, 160, 20);
+        paint(ctx, OL, null, 0, 0.22);
+        roundRectPath(ctx, 140, TRAY_Y - 78, GAME_W - 160, 160, 20);
+        paint(ctx, 0x7a5230, null);
+        roundRectPath(ctx, 140, TRAY_Y - 78, GAME_W - 160, 144, 20);
+        paint(ctx, 0xa87444, null);
+        clipped(ctx, () => {
+          ctx.fillStyle = css(lighten(0xa87444, 0.24));
+          ctx.fillRect(140, TRAY_Y - 78, GAME_W - 160, 16);
+          drawWoodGrain(ctx, 140, TRAY_Y - 78, GAME_W - 160, 144, darken(0xa87444, 0.35), 4, 0.3);
+        });
+        // Recessed interior shadow lip inside tray.
+        roundRectPath(ctx, 158, TRAY_Y - 62, GAME_W - 196, 114, 14);
+        paint(ctx, 0x8e6036, OL, 2.5, 0.4);
+        roundRectPath(ctx, 140, TRAY_Y - 78, GAME_W - 160, 160, 20);
+        paint(ctx, null, OL, 6);
+        // Pegboard tool panel with wood bevel, peg dots & corner rivets.
+        roundRectPath(ctx, TOOL_X - 94, 98, 202, 422, 24);
+        paint(ctx, OL, null, 0, 0.22);
+        roundRectPath(ctx, TOOL_X - 101, 90, 202, 422, 24);
+        paint(ctx, 0xf3e3c0, null);
+        clipped(ctx, () => {
+          ctx.fillStyle = css(0xffffff, 0.45);
+          ctx.fillRect(TOOL_X - 101, 90, 202, 20);
+          ctx.fillStyle = css(0xddc491);
+          ctx.fillRect(TOOL_X - 101, 492, 202, 22);
+          ctx.fillStyle = css(0xc6ab78, 0.35);
+          for (let py = 122; py < 488; py += 28) {
+            for (let px = TOOL_X - 78; px < TOOL_X + 86; px += 28) {
+              circlePath(ctx, px, py, 2.5);
+              ctx.fill();
+            }
+          }
+        });
+        roundRectPath(ctx, TOOL_X - 101, 90, 202, 422, 24);
+        paint(ctx, null, OL, 6);
+        for (const [rx, ry] of [
+          [TOOL_X - 80, 110],
+          [TOOL_X + 80, 110],
+          [TOOL_X - 80, 492],
+          [TOOL_X + 80, 492],
+        ] as const) {
+          circlePath(ctx, rx, ry, 5.5);
+          paint(ctx, 0xb9bfcb, OL, 2.2);
+        }
+      });
+    }
     this.add
       .image(0, 0, BOARD_KEY)
       .setOrigin(0, 0)
@@ -187,22 +277,34 @@ export class BuildItScene extends Phaser.Scene {
       box.on('dragend', () => this.onDrop(i));
     }
 
-    // Tools.
+    // Tools: mounted brass hooks on the pegboard + bevelled material-rimmed badges + textured chips.
+    this.bakeToolAssets();
     TOOLS.forEach((tool, k) => {
-      const c = this.add.container(TOOL_X, TOOL_Y[k]!).setDepth(12);
-      const bg = this.add.graphics();
-      bg.fillStyle(0x000000, 0.2).fillCircle(3, 6, TOOL_R);
-      bg.fillStyle(0xffffff, 1).fillCircle(0, 0, TOOL_R);
-      bg.lineStyle(6, PALETTE.outline, 1).strokeCircle(0, 0, TOOL_R);
-      const dot = this.add.graphics();
-      const mat = (['wood', 'brick', 'steel'] as const)[k]!;
-      dot.fillStyle(MAT_COLOR[mat], 1).fillRoundedRect(22, 26, 34, 22, 5);
-      dot.lineStyle(3, PALETTE.outline, 1).strokeRoundedRect(22, 26, 34, 22, 5);
-      c.add([bg, this.add.image(-4, -6, iconKey(tool)).setScale(0.78 / RS), dot]);
+      const mat = TOOL_MAT[tool];
+      const ty = TOOL_Y[k]!;
+      // Brass hanging peg stays mounted behind the tool even when it lifts off!
+      const hook = this.add.graphics().setDepth(9);
+      hook.fillStyle(PALETTE.outline, 0.25).fillRoundedRect(TOOL_X - 7, ty - TOOL_R - 8, 18, 22, 5);
+      hook.fillStyle(PALETTE.coinGold, 1).fillRoundedRect(TOOL_X - 9, ty - TOOL_R - 11, 18, 22, 5);
+      hook
+        .lineStyle(3.5, PALETTE.outline, 1)
+        .strokeRoundedRect(TOOL_X - 9, ty - TOOL_R - 11, 18, 22, 5);
+      hook.fillStyle(PALETTE.outline, 1).fillCircle(TOOL_X, ty - TOOL_R - 3, 3.5);
+
+      // Soft pulsing glow ring shown behind all three badges when a piece waits to be fastened.
+      const halo = this.add.circle(TOOL_X, ty, TOOL_R + 8, PALETTE.coinGold, 0).setDepth(10);
+      this.toolGlows.set(tool, halo);
+
+      const c = this.add.container(TOOL_X, ty).setDepth(12);
+      const badge = this.add.image(0, 2, `bi-badge-${tool}`).setScale(1 / RS);
+      const toolImg = this.add.image(-3, -4, iconKey(tool)).setScale(0.84 / RS);
+      const chip = this.add.image(34, 34, `bi-chip-${mat}`).setScale(1 / RS);
+      c.add([badge, toolImg, chip]);
       c.setSize(TOOL_R * 2 + 16, TOOL_R * 2 + 16).setInteractive({ useHandCursor: true });
       c.on('pointerdown', () => this.pickTool(tool));
-      c.setAlpha(0.55);
+      c.setScale(0.94);
       this.tools.set(tool, c);
+      this.toolIcons.set(tool, toolImg);
     });
 
     this.input.keyboard?.on('keydown', (e: KeyboardEvent) => {
@@ -221,6 +323,107 @@ export class BuildItScene extends Phaser.Scene {
   // ---------------------------------------------------------------------------------------------
   // Drawing
   // ---------------------------------------------------------------------------------------------
+
+  private bakeToolAssets(): void {
+    const OL = PALETTE.outline;
+    for (const tool of TOOLS) {
+      const mat = TOOL_MAT[tool];
+      const rim = MAT_COLOR[mat];
+      const badgeKey = `bi-badge-${tool}`;
+      if (!this.textures.exists(badgeKey)) {
+        const size = TOOL_R * 2 + 20;
+        const cx = size / 2;
+        const cy = size / 2 - 2;
+        bakeCanvas(this, badgeKey, size * RS, size * RS, (ctx) => {
+          ctx.scale(RS, RS);
+          // Soft bottom drop lip.
+          circlePath(ctx, cx, cy + 7, TOOL_R);
+          paint(ctx, darken(rim, 0.36), null);
+          circlePath(ctx, cx, cy + 7, TOOL_R);
+          paint(ctx, null, OL, 5.5);
+          // Material-colored outer bevel rim.
+          circlePath(ctx, cx, cy, TOOL_R);
+          paint(ctx, rim, null);
+          clipped(ctx, () => {
+            ctx.fillStyle = css(lighten(rim, 0.25));
+            ctx.fillRect(0, 0, size, cy - 10);
+          });
+          circlePath(ctx, cx, cy, TOOL_R);
+          paint(ctx, null, OL, 5.5);
+          // Crisp bright cream-white inner dish so the tool icon pops cleanly.
+          circlePath(ctx, cx, cy, TOOL_R - 9);
+          paint(ctx, 0xfffdf7, OL, 3);
+          circlePath(ctx, cx, cy + 2, TOOL_R - 13);
+          paint(ctx, 0xf1f4fa, null, 0, 0.45);
+          // Glossy upper-left rim highlight arc.
+          ctx.strokeStyle = css(0xffffff, 0.72);
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(cx, cy, TOOL_R - 4.5, Math.PI * 1.1, Math.PI * 1.48);
+          ctx.stroke();
+        });
+      }
+      const chipKey = `bi-chip-${mat}`;
+      if (!this.textures.exists(chipKey)) {
+        const cw = 44;
+        const ch = 30;
+        const pad = 4;
+        bakeCanvas(this, chipKey, (cw + pad * 2) * RS, (ch + pad * 2) * RS, (ctx) => {
+          ctx.scale(RS, RS);
+          ctx.translate(pad, pad);
+          const c = MAT_COLOR[mat];
+          roundRectPath(ctx, 1, 3, cw, ch, 7);
+          paint(ctx, OL, null, 0, 0.25);
+          roundRectPath(ctx, 0, 0, cw, ch, 7);
+          paint(ctx, c, null);
+          clipped(ctx, () => {
+            ctx.fillStyle = css(lighten(c, 0.26));
+            ctx.fillRect(0, 0, cw, 6);
+            ctx.fillStyle = css(darken(c, 0.16));
+            ctx.fillRect(0, ch - 6, cw, 6);
+            if (mat === 'wood') {
+              drawWoodGrain(ctx, 0, 0, cw, ch, darken(c, 0.35), 2, 0.8);
+            } else if (mat === 'brick') {
+              ctx.strokeStyle = css(lighten(c, 0.58), 0.9);
+              ctx.lineWidth = 2.6;
+              ctx.beginPath();
+              ctx.moveTo(0, ch / 2);
+              ctx.lineTo(cw, ch / 2);
+              ctx.moveTo(cw * 0.5, 0);
+              ctx.lineTo(cw * 0.5, ch / 2);
+              ctx.moveTo(cw * 0.26, ch / 2);
+              ctx.lineTo(cw * 0.26, ch);
+              ctx.moveTo(cw * 0.74, ch / 2);
+              ctx.lineTo(cw * 0.74, ch);
+              ctx.stroke();
+            } else {
+              for (const [rx, ry] of [
+                [10, 9],
+                [cw - 10, 9],
+                [10, ch - 9],
+                [cw - 10, ch - 9],
+              ] as const) {
+                circlePath(ctx, rx, ry, 3);
+                paint(ctx, darken(c, 0.42), null);
+              }
+            }
+          });
+          roundRectPath(ctx, 0, 0, cw, ch, 7);
+          paint(ctx, null, OL, 3.5);
+        });
+      }
+    }
+  }
+
+  private drawHexBolt(g: Phaser.GameObjects.Graphics, r: number): void {
+    const pts = Array.from({ length: 6 }, (_, i) => {
+      const a = (i * Math.PI) / 3;
+      return { x: Math.cos(a) * r, y: Math.sin(a) * r };
+    });
+    g.fillStyle(0xd9dce3, 1).fillPoints(pts, true);
+    g.lineStyle(3, PALETTE.outline, 1).strokePoints(pts, true);
+    g.fillStyle(0x8a8fa0, 1).fillCircle(0, 0, r * 0.36);
+  }
 
   private dashedRect(
     g: Phaser.GameObjects.Graphics,
@@ -298,6 +501,13 @@ export class BuildItScene extends Phaser.Scene {
       w - 8,
       Math.min(10, h / 3),
       5,
+    );
+    g.fillStyle(darken(c, 0.16), 1).fillRoundedRect(
+      -w / 2 + 4,
+      h / 2 - Math.min(9, h / 4),
+      w - 8,
+      Math.min(7, h / 4 - 2),
+      4,
     );
     this.drawPattern(g, m, -w / 2, -h / 2, w, h, 0.9);
     g.lineStyle(5, PALETTE.outline, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 9);
@@ -377,12 +587,23 @@ export class BuildItScene extends Phaser.Scene {
         delay: 150,
       });
       sfx.play('thunk', 1.2);
-      for (const t of this.tools.values()) t.setAlpha(1);
+      for (const t of this.tools.values()) t.setScale(1);
+      for (const h of this.toolGlows.values()) h.setAlpha(0.28).setScale(1);
       this.toolPulse?.remove();
       this.toolPulse = this.tweens.add({
         ease: 'Sine.easeInOut',
         targets: [...this.tools.values()],
         scale: 1.07,
+        duration: 420,
+        yoyo: true,
+        repeat: -1,
+      });
+      this.glowPulse?.remove();
+      this.glowPulse = this.tweens.add({
+        ease: 'Sine.easeInOut',
+        targets: [...this.toolGlows.values()],
+        scale: 1.15,
+        alpha: 0.45,
         duration: 420,
         yoyo: true,
         repeat: -1,
@@ -394,9 +615,10 @@ export class BuildItScene extends Phaser.Scene {
       const t = this.tools.get(ev.tool)!;
       sfx.play('boing', 1.2, 0.6);
       voice.say('bi-wrong-tool', { minGapMs: 3500 });
+      burstPuff(this, t.x, t.y, 0xffffff, 4, 42, 16, -10);
       this.tweens.add({
         targets: t,
-        x: TOOL_X + 10,
+        x: TOOL_X + 11,
         duration: 50,
         yoyo: true,
         repeat: 3,
@@ -406,21 +628,12 @@ export class BuildItScene extends Phaser.Scene {
     } else if (ev.type === 'fixed') this.fix(ev.piece, ev.slot, ev.done);
   }
 
-  /** After two wrong tools: a ring round the right one. */
+  /** After two wrong tools: double pulsing golden ring round the right one. */
   private glow(tool: Tool): void {
     const t = this.tools.get(tool)!;
-    const ring = this.add
-      .circle(t.x, t.y, TOOL_R + 10)
-      .setStrokeStyle(8, PALETTE.coinGold)
-      .setDepth(11);
-    this.tweens.add({
-      ease: 'Quad.easeOut',
-      targets: ring,
-      scale: 1.25,
-      alpha: 0,
-      duration: 700,
-      repeat: 3,
-      onComplete: () => ring.destroy(),
+    pulseRing(this, t.x, t.y, TOOL_R + 10, PALETTE.coinGold, 8, 11);
+    this.time.delayedCall(260, () => {
+      if (!this.closed) pulseRing(this, t.x, t.y, TOOL_R + 10, PALETTE.coinGold, 8, 11);
     });
   }
 
@@ -429,61 +642,61 @@ export class BuildItScene extends Phaser.Scene {
     this.handle(this.model.fasten(tool));
   }
 
-  /** The tool flies over, taps three times, and the piece is solid. */
+  /** The right tool lifts off its peg hook, performs its own fastening move, and returns home. */
   private fix(piece: number, slot: number, done: boolean): void {
     this.busy = true;
     const v = this.views[piece]!;
-    const tool = this.model.pieces[piece]!.material;
-    const key = iconKey(tool === 'wood' ? 'hammer' : tool === 'brick' ? 'trowel' : 'wrench');
+    const mat = this.model.pieces[piece]!.material;
+    const tool: Tool = mat === 'wood' ? 'hammer' : mat === 'brick' ? 'trowel' : 'wrench';
+    const toolIdx = TOOLS.indexOf(tool);
+    const homeX = TOOL_X;
+    const homeY = TOOL_Y[toolIdx]!;
+    const key = iconKey(tool);
     this.toolPulse?.remove();
     this.toolPulse = null;
-    for (const t of this.tools.values()) t.setScale(1).setAlpha(0.55);
-    this.tweens.killTweensOf(v.box);
-    v.box.setAngle(0);
+    this.glowPulse?.remove();
+    this.glowPulse = null;
+    for (const h of this.toolGlows.values()) h.setAlpha(0).setScale(1);
+    for (const t of this.tools.values()) t.setScale(0.94);
+    const badgeIcon = this.toolIcons.get(tool);
+    badgeIcon?.setVisible(false);
+
+    // Ensure the piece is cleanly seated in its exact slot (even if a slow frame cut the snap tween short).
     const c = this.slotCentre(slot);
+    this.tweens.killTweensOf(v.box);
+    v.box.setPosition(c.x, c.y).setScale(1).setAngle(0);
+    const pw = v.def.w * U;
+    const ph = v.def.h * U;
     const img = this.add
-      .image(TOOL_X, 300, key)
-      .setScale(0.9 / RS)
+      .image(homeX, homeY, key)
+      .setScale(0.84 / RS)
       .setDepth(40);
-    this.tweens.add({
-      targets: img,
-      x: c.x + 30,
-      y: c.y - 46,
-      duration: 220,
-      ease: 'Quad.easeOut',
-    });
-    for (let k = 0; k < 3; k++) {
-      this.time.delayedCall(240 + k * 150, () => {
-        sfx.play(tool === 'brick' ? 'pop' : 'thunk', 1 + k * 0.15, 0.8);
-        this.tweens.add({ targets: img, angle: -38, y: c.y - 20, duration: 60, yoyo: true });
-        this.tweens.add({
-          ease: 'Quad.easeOut',
-          targets: v.box,
-          scaleY: 0.93,
-          duration: 60,
-          yoyo: true,
-        });
+
+    const finishFix = () => {
+      // Zip the tool back to its brass hook on the pegboard!
+      this.tweens.add({
+        targets: img,
+        x: homeX,
+        y: homeY,
+        angle: 0,
+        scale: 0.84 / RS,
+        duration: 210,
+        ease: 'Quad.easeInOut',
+        onComplete: () => {
+          img.destroy();
+          if (badgeIcon) {
+            badgeIcon.setVisible(true).setScale(0.55 / RS);
+            this.tweens.add({
+              targets: badgeIcon,
+              scale: 0.84 / RS,
+              duration: 180,
+              ease: 'Back.easeOut',
+            });
+          }
+        },
       });
-    }
-    this.time.delayedCall(760, () => {
-      img.destroy();
       sfx.play('sparkle');
-      for (let k = 0; k < 6; k++) {
-        const a = (k / 6) * Math.PI * 2;
-        const st = this.add
-          .image(c.x, c.y, HUD.star)
-          .setScale(0.22 / RS)
-          .setDepth(41);
-        this.tweens.add({
-          ease: 'Quad.easeOut',
-          targets: st,
-          x: c.x + Math.cos(a) * 80,
-          y: c.y + Math.sin(a) * 60,
-          alpha: 0,
-          duration: 500,
-          onComplete: () => st.destroy(),
-        });
-      }
+      burstStars(this, c.x, c.y, 6, 78, 0.24, 41);
       const pip = this.pips[this.model.fixedCount - 1];
       if (pip) {
         pip.setFillStyle(PALETTE.coinGold, 1);
@@ -499,7 +712,175 @@ export class BuildItScene extends Phaser.Scene {
       this.busy = false;
       if (done) this.finish();
       else voice.say('bi-fixed', { minGapMs: 4000 });
-    });
+    };
+
+    if (tool === 'hammer') {
+      // Hammer drives shiny steel nails flush into the wood plank with sawdust bursts!
+      const nailXs = pw > 120 ? [-pw * 0.28, pw * 0.28] : [0];
+      const nails = nailXs.map((nx) => {
+        const ng = this.add.graphics({ x: nx, y: -ph * 0.16 - 10 });
+        ng.fillStyle(0xd9dce3, 1).fillRect(-3, 0, 6, 14);
+        ng.fillStyle(0xffffff, 1).fillRoundedRect(-7, -4, 14, 7, 3);
+        ng.lineStyle(2.5, PALETTE.outline, 1).strokeRoundedRect(-7, -4, 14, 7, 3);
+        v.box.add(ng);
+        return ng;
+      });
+      const nailX = c.x + (nailXs[nailXs.length - 1] ?? 0);
+      const nailTopY = c.y - ph * 0.16 - 4;
+      // Hammer icon's striking face starts at +45° down-right; rotating to +45° aims it straight down flat onto the nail.
+      const impactX = nailX - 24;
+      const impactY = nailTopY - 31;
+      const windX = impactX - 6;
+      const windY = impactY - 30;
+      this.tweens.add({
+        targets: img,
+        x: windX,
+        y: windY,
+        scale: 1.1 / RS,
+        angle: -16,
+        duration: 210,
+        ease: 'Back.easeOut',
+      });
+      for (let k = 0; k < 3; k++) {
+        this.time.delayedCall(220 + k * 155, () => {
+          sfx.play('thunk', 1 + k * 0.16, 0.85);
+          this.tweens.add({
+            targets: img,
+            x: impactX,
+            y: impactY + k * 4.5,
+            angle: 45,
+            duration: 65,
+            yoyo: true,
+            ease: 'Quad.easeIn',
+          });
+          this.tweens.add({
+            targets: v.box,
+            scaleY: 0.92,
+            duration: 60,
+            yoyo: true,
+            ease: 'Quad.easeOut',
+          });
+          for (const ng of nails) {
+            this.tweens.add({
+              targets: ng,
+              y: -ph * 0.16 + k * 4.5,
+              duration: 55,
+              ease: 'Quad.easeIn',
+            });
+          }
+          burstSparks(this, nailX, nailTopY + k * 4.5, 0xe5b87b, 6, 52, 42);
+          if (k === 1) burstPuff(this, nailX, nailTopY + 4, 0xf7e7cb, 3, 38, 41, -14);
+        });
+      }
+      this.time.delayedCall(740, () => {
+        nails.forEach((ng) => {
+          ng.clear();
+          ng.fillStyle(0xd9dce3, 1).fillCircle(0, 4, 5.5);
+          ng.lineStyle(2.5, PALETTE.outline, 1).strokeCircle(0, 4, 5.5);
+          ng.setY(-ph * 0.08 + 2);
+        });
+        finishFix();
+      });
+    } else if (tool === 'trowel') {
+      // Trowel sweeps smoothly side-to-side laying a crisp mortar line across the brick seam!
+      const sweepW = Math.min(82, pw * 0.34);
+      const seam = this.add.graphics({ x: -pw / 2 + 8, y: 0 });
+      v.box.add(seam);
+      this.tweens.add({
+        targets: img,
+        x: c.x - sweepW,
+        y: c.y - 14,
+        scale: 1.06 / RS,
+        angle: -16,
+        duration: 210,
+        ease: 'Back.easeOut',
+      });
+      this.time.delayedCall(220, () => {
+        sfx.play('pop', 1.0, 0.8);
+        this.tweens.add({
+          targets: img,
+          x: c.x + sweepW,
+          angle: 12,
+          duration: 360,
+          ease: 'Sine.easeInOut',
+        });
+        const prog = { k: 0 };
+        this.tweens.add({
+          targets: prog,
+          k: 1,
+          duration: 360,
+          ease: 'Sine.easeInOut',
+          onUpdate: () => {
+            const len = Math.max(4, (pw - 16) * prog.k);
+            seam.clear();
+            seam.fillStyle(0xf2efe6, 0.92).fillRoundedRect(0, -3.5, len, 7, 3.5);
+            seam
+              .lineStyle(1.8, darken(MAT_COLOR.brick, 0.25), 0.55)
+              .strokeRoundedRect(0, -3.5, len, 7, 3.5);
+          },
+        });
+        [0.2, 0.5, 0.8].forEach((f, idx) => {
+          this.time.delayedCall(idx * 120, () => {
+            sfx.play('pop', 1.15 + idx * 0.12, 0.65);
+            burstSparks(this, c.x - pw / 2 + pw * f, c.y, 0xf2efe6, 5, 42, 42);
+            this.tweens.add({
+              targets: v.box,
+              scaleX: 1.03,
+              scaleY: 0.97,
+              duration: 60,
+              yoyo: true,
+              ease: 'Quad.easeOut',
+            });
+          });
+        });
+      });
+      this.time.delayedCall(740, finishFix);
+    } else {
+      // Wrench snaps its open C-jaw straight onto the right hex bolt and ratchets clockwise!
+      const bx = Math.min(48, pw * 0.3);
+      const bolts = [-bx, bx].map((ox) => {
+        const bg = this.add.graphics({ x: ox, y: 0 });
+        this.drawHexBolt(bg, 10);
+        v.box.add(bg);
+        return bg;
+      });
+      // Pivot directly around the open C-jaw center (0.68, 0.32 in icon space).
+      img.setOrigin(0.68, 0.32);
+      this.tweens.add({
+        targets: img,
+        x: c.x + bx,
+        y: c.y,
+        scale: 1.1 / RS,
+        angle: -10,
+        duration: 210,
+        ease: 'Back.easeOut',
+      });
+      for (let k = 0; k < 3; k++) {
+        this.time.delayedCall(220 + k * 155, () => {
+          sfx.play('thunk', 1.25 + k * 0.14, 0.75);
+          this.tweens.add({
+            targets: img,
+            angle: 48,
+            duration: 95,
+            yoyo: true,
+            ease: 'Quad.easeOut',
+          });
+          for (const bg of bolts) {
+            this.tweens.add({
+              targets: bg,
+              angle: (k + 1) * 60,
+              duration: 95,
+              ease: 'Quad.easeOut',
+            });
+          }
+          burstSparks(this, c.x + bx, c.y, PALETTE.coinGold, 6, 48, 42);
+        });
+      }
+      this.time.delayedCall(740, () => {
+        img.setOrigin(0.5, 0.5);
+        finishFix();
+      });
+    }
   }
 
   private finish(): void {
@@ -507,6 +888,8 @@ export class BuildItScene extends Phaser.Scene {
     this.busy = true;
     sfx.play('tada');
     voice.say('bi-done', { interrupt: true });
+    createSunburst(this, PAPER.x + PAPER.w / 2, PAPER.y + PAPER.h / 2, 340, 12, 0xfff3a0, 0.3, 45);
+    burstConfetti(this, PAPER.x + PAPER.w / 2, PAPER.y + PAPER.h / 2 - 20, 26, 48, 250);
     // The whole picture jumps for joy, then back to the city where the real thing pops up.
     for (const v of this.views)
       this.tweens.add({
