@@ -32,3 +32,7 @@
 - [x] T15 Capture after screenshots (desktop `1280×720` + mobile `915×412`), inspect visually,
   run `npm run build`, `npm test`, `npm run lint`, and Playwright e2e specs, tick ACs in `spec.md`,
   and commit cleanly.
+- [x] T16 Enhance Build It! tools (`src/art/icons.ts` claw hammer, masonry trowel with outlined
+  mortar dollop, combination wrench; `src/scenes/BuildItScene.ts` brass peg hooks, opaque bevelled
+  material-rimmed badges, textured material chips, glow halos, slot-snap fix, and distinct
+  hammer/trowel/wrench animations with persistent nails, mortar seam, and hex bolts).

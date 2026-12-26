@@ -1056,11 +1056,19 @@ export function drawIcon(g: G, name: IconName, x: number, y: number, r: number, 
       return;
     }
     case 'wrench': {
+      // Chunky combination wrench: shaded steel shank, glossy highlight, sculpted C-jaw, and hex box ring.
       const a = -Math.PI / 4;
-      p.bar(-0.66, 0.66, 0.22, -0.22, 0.24, STEEL);
-      p.poly(spannerHead(0.46, -0.46, 0.42, a, 0.16), STEEL);
-      p.circle(-0.66, 0.66, 0.2, STEEL);
-      p.dot(-0.66, 0.66, 0.08);
+      p.bar(-0.62, 0.62, 0.24, -0.24, 0.28, STEEL);
+      // Shaded lower edge + crisp recessed groove along the shank.
+      p.seg(-0.56, 0.66, 0.24, -0.14, 0.08, darken(STEEL, 0.22));
+      p.seg(-0.52, 0.52, 0.16, -0.16, 0.07, 0xffffff);
+      // Closed box-end ring with inner socket notch.
+      p.circle(-0.64, 0.64, 0.27, STEEL);
+      p.circle(-0.64, 0.64, 0.13, DARK, 0.6);
+      p.dot(-0.68, 0.6, 0.04, 0xffffff, 0.8);
+      // Sculpted open C-jaw head with bevel sheen.
+      p.poly(spannerHead(0.46, -0.46, 0.44, a, 0.17), STEEL);
+      p.arc(0.44, -0.44, 0.28, Math.PI * 0.9, Math.PI * 1.38, 0xffffff, 0.45);
       return;
     }
     case 'teddy': {
@@ -1435,54 +1443,91 @@ export function drawIcon(g: G, name: IconName, x: number, y: number, r: number, 
       return;
     }
     case 'hammer': {
-      // Wooden handle, chunky steel head set square across it.
-      p.bar(-0.6, 0.72, 0.16, -0.24, 0.2, 0xc98a4b);
+      // Chunky cartoon claw hammer: warm wood handle with grip wrap, steel collar, bevelled head & split claw.
+      p.bar(-0.66, 0.72, 0.2, -0.24, 0.23, 0xc98a4b);
+      // Wood highlight & rubber grip bands near the bottom end.
+      p.seg(-0.46, 0.42, 0.06, -0.14, 0.05, lighten(0xc98a4b, 0.35));
+      p.bar(-0.66, 0.72, -0.34, 0.36, 0.26, PALETTE.policeBlue);
+      p.seg(-0.56, 0.61, -0.4, 0.43, 0.05, lighten(PALETTE.policeBlue, 0.35));
+      // Metal collar ring under the head.
+      p.bar(0.06, -0.09, 0.2, -0.24, 0.26, DARK);
+      // Curved claw (left/back) + bevelled striking head (right/front).
+      const head: Pt[] = [
+        [-0.36, -0.46],
+        [-0.14, -0.68],
+        [0.28, -0.88],
+        [0.74, -0.48],
+        [0.86, -0.28],
+        [0.54, 0.02],
+        [0.34, -0.14],
+        [0.02, -0.44],
+        [-0.22, -0.36],
+      ];
+      p.poly(head, STEEL);
+      // Striking face cap + upper highlight + lower shade inside the head.
       p.poly(
         [
-          [-0.12, -0.74],
-          [0.34, -0.98],
-          [0.84, -0.36],
-          [0.38, -0.12],
-        ],
-        STEEL,
-      );
-      p.poly(
-        [
-          [0.5, -0.5],
-          [0.84, -0.36],
-          [0.38, -0.12],
-          [0.2, -0.34],
+          [0.44, -0.2],
+          [0.74, -0.48],
+          [0.86, -0.28],
+          [0.54, 0.02],
         ],
         darken(STEEL, 0.14),
         0,
       );
+      p.seg(0.02, -0.58, 0.28, -0.74, 0.07, 0xffffff);
+      // Re-stroke head outline cleanly.
       g.lineStyle(p.ow, OL, 1);
       g.strokePoints(
-        (
-          [
-            [-0.12, -0.74],
-            [0.34, -0.98],
-            [0.84, -0.36],
-            [0.38, -0.12],
-          ] as Pt[]
-        ).map(([dx, dy]) => ({ x: p.X(dx), y: p.Y(dy) })),
+        head.map(([dx, dy]) => ({ x: p.X(dx), y: p.Y(dy) })),
         true,
       );
+      // Claw split notch line.
+      p.seg(-0.34, -0.45, -0.12, -0.56, 0.055);
       return;
     }
     case 'trowel': {
-      // Red handle, a pointed steel blade with a dab of mortar.
-      p.bar(-0.24, 0.1, -0.02, -0.1, 0.09, DARK);
-      p.bar(-0.82, 0.62, -0.3, 0.14, 0.2, PALETTE.fireRed);
+      // Chunky masonry trowel: red ergonomic handle, brass ferrule, curved neck, bevelled blade, and outlined mortar dollop.
+      p.bar(-0.28, 0.14, -0.02, -0.12, 0.12, DARK);
+      p.bar(-0.8, 0.68, -0.34, 0.22, 0.24, PALETTE.fireRed);
+      p.seg(-0.7, 0.52, -0.42, 0.24, 0.06, lighten(PALETTE.fireRed, 0.35));
+      p.circle(-0.82, 0.7, 0.13, darken(PALETTE.fireRed, 0.22), 0.7);
+      p.bar(-0.34, 0.22, -0.24, 0.12, 0.25, PALETTE.coinGold);
+      // Diamond-pointed steel blade with shaded lower bevel & sharp reflection strip.
+      const blade: Pt[] = [
+        [-0.36, -0.1],
+        [0.08, -0.48],
+        [0.86, -0.82],
+        [0.44, -0.02],
+        [0.06, 0.34],
+      ];
+      p.poly(blade, STEEL);
       p.poly(
         [
-          [-0.42, -0.16],
-          [0.06, 0.32],
-          [0.88, -0.82],
+          [-0.08, 0.14],
+          [0.86, -0.82],
+          [0.44, -0.02],
+          [0.06, 0.34],
         ],
-        STEEL,
+        darken(STEEL, 0.16),
+        0,
       );
-      p.ellipse(0.16, -0.2, 0.34, 0.26, 0x8a8fa0, 0);
+      p.seg(-0.08, -0.24, 0.52, -0.58, 0.07, 0xffffff);
+      g.lineStyle(p.ow, OL, 1);
+      g.strokePoints(
+        blade.map(([dx, dy]) => ({ x: p.X(dx), y: p.Y(dy) })),
+        true,
+      );
+      // Outlined creamy dollop of wet mortar sitting cleanly on the blade!
+      p.blob(
+        [
+          [0.12, -0.12, 0.15],
+          [0.28, -0.24, 0.13],
+          [0.02, -0.22, 0.11],
+        ],
+        0xf2efe6,
+      );
+      p.dot(0.18, -0.26, 0.04, 0xffffff, 0);
       return;
     }
     case 'ball': {
