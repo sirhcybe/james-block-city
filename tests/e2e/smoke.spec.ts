@@ -35,8 +35,15 @@ test('boots to the city with no console errors and no text needed', async ({ pag
   const errors = watchErrors(page);
   await startGame(page, isMobile);
   await expect(page.locator('canvas')).toBeVisible();
-  // No DOM text is shown to the player (the canvas draws only pictures).
-  const visibleText = await page.evaluate(() => document.body.innerText.trim());
+  // No UI DOM text is shown to the player (only the optional voice caption pill from spec 014).
+  const visibleText = await page.evaluate(() => {
+    const c = document.getElementById('jbc-caption');
+    const prev = c?.style.display ?? '';
+    if (c) c.style.display = 'none';
+    const text = document.body.innerText.trim();
+    if (c) c.style.display = prev;
+    return text;
+  });
   expect(visibleText).toBe('');
   await page.waitForTimeout(500);
   expect(errors).toEqual([]);

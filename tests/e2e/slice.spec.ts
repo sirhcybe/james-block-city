@@ -61,7 +61,15 @@ test('AC1: Title → driving the police car in 2 taps, no text', async ({ page, 
   taps++;
   await expect.poll(async () => (await st(page)).mode, LONG).toBe('car');
   expect(taps).toBeLessThanOrEqual(3);
-  expect(await page.evaluate(() => document.body.innerText.trim())).toBe('');
+  const nonCaptionText = await page.evaluate(() => {
+    const c = document.getElementById('jbc-caption');
+    const prev = c?.style.display ?? '';
+    if (c) c.style.display = 'none';
+    const text = document.body.innerText.trim();
+    if (c) c.style.display = prev;
+    return text;
+  });
+  expect(nonCaptionText).toBe('');
   expect(errors).toEqual([]);
 });
 
