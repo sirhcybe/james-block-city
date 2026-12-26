@@ -20,6 +20,7 @@ import {
   type HudInfo,
   type NativityHud,
 } from './keys';
+import { centerStageCamera, STAGE_BLEED } from './stageCamera';
 
 const ACTION_POS = { x: GAME_W - 110, y: GAME_H - 110 };
 const SIREN_POS = { x: GAME_W - 110, y: GAME_H - 270 };
@@ -67,7 +68,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    centerStageCamera(this);
     fullscreenButton.setPlacement('hud-right');
     this.events.on(Phaser.Scenes.Events.WAKE, () => fullscreenButton.setPlacement('hud-right'));
     this.events.on(Phaser.Scenes.Events.SLEEP, () => fullscreenButton.setPlacement('top-right'));
@@ -153,11 +154,15 @@ export class HudScene extends Phaser.Scene {
       ease: 'Sine.easeInOut',
     });
 
-    // Lightweight pooled falling snowflakes across the screen (behind HUD buttons).
+    // Lightweight pooled falling snowflakes across the full widescreen viewport (behind HUD buttons).
     this.flakes = [];
-    for (let i = 0; i < 38; i++) {
+    for (let i = 0; i < 48; i++) {
       const img = this.add
-        .image(Math.random() * GAME_W, Math.random() * GAME_H, HUD.snow)
+        .image(
+          Math.random() * (GAME_W + STAGE_BLEED * 2) - STAGE_BLEED,
+          Math.random() * GAME_H,
+          HUD.snow,
+        )
         .setScale((0.45 + Math.random() * 0.65) / RS)
         .setAlpha(0.5 + Math.random() * 0.35)
         .setDepth(-5);
@@ -209,14 +214,21 @@ export class HudScene extends Phaser.Scene {
     const onBadge = (job: string) => this.ceremony(job);
     // Finale parade (spec 007): night tint with twinkling lit windows, under the buttons.
     const night = this.add
-      .rectangle(0, 0, GAME_W, GAME_H, 0x0b1640, 0)
+      .rectangle(
+        -STAGE_BLEED,
+        -STAGE_BLEED,
+        GAME_W + STAGE_BLEED * 2,
+        GAME_H + STAGE_BLEED * 2,
+        0x0b1640,
+        0,
+      )
       .setOrigin(0, 0)
       .setDepth(-10);
     const lights: Phaser.GameObjects.Arc[] = [];
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 20; i++) {
       const l = this.add
         .circle(
-          Math.random() * GAME_W,
+          Math.random() * (GAME_W + STAGE_BLEED * 2) - STAGE_BLEED,
           Math.random() * GAME_H * 0.8,
           3 + Math.random() * 3,
           0xffe680,
@@ -289,7 +301,14 @@ export class HudScene extends Phaser.Scene {
     const cx = GAME_W / 2;
     const cy = GAME_H / 2 - 20;
     const shade = this.add
-      .rectangle(0, 0, GAME_W, GAME_H, 0x000000, 0)
+      .rectangle(
+        -STAGE_BLEED,
+        -STAGE_BLEED,
+        GAME_W + STAGE_BLEED * 2,
+        GAME_H + STAGE_BLEED * 2,
+        0x000000,
+        0,
+      )
       .setOrigin(0, 0)
       .setDepth(70);
     this.tweens.add({ targets: shade, fillAlpha: 0.45, duration: 300 });
@@ -545,10 +564,10 @@ export class HudScene extends Phaser.Scene {
       f.img.x += Math.sin(t + f.phase) * f.sway * dt;
       if (f.img.y > GAME_H + 12) {
         f.img.y = -12;
-        f.img.x = Math.random() * GAME_W;
+        f.img.x = Math.random() * (GAME_W + STAGE_BLEED * 2) - STAGE_BLEED;
       }
-      if (f.img.x < -12) f.img.x = GAME_W + 12;
-      if (f.img.x > GAME_W + 12) f.img.x = -12;
+      if (f.img.x < -STAGE_BLEED - 12) f.img.x = GAME_W + STAGE_BLEED + 12;
+      if (f.img.x > GAME_W + STAGE_BLEED + 12) f.img.x = -STAGE_BLEED - 12;
     }
 
     const info = this.registry.get(HUD_INFO_KEY) as HudInfo | undefined;

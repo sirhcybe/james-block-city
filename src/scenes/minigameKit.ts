@@ -1,16 +1,7 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio/sfx';
 import { voice } from '../audio/voice';
-import {
-  bakeCanvas,
-  circlePath,
-  clipped,
-  css,
-  ellipsePath,
-  paint,
-  polyPath,
-  roundRectPath,
-} from '../art/bake';
+import { bakeCanvas, circlePath, clipped, css, paint, polyPath, roundRectPath } from '../art/bake';
 import { darken, lighten, mix } from '../art/color';
 import { HUD } from '../art/hud';
 import type { IconName } from '../art/icons';
@@ -30,6 +21,7 @@ import { GAME_H, GAME_W, PALETTE } from '../config';
 import type { GameState } from '../systems/GameState';
 import { Hearts, heartsFor, levelFor, starMeter, Streak } from '../systems/round';
 import { EV, STATE_KEY, type MinigameResult } from './keys';
+import { addBleedRect, STAGE_BLEED } from './stageCamera';
 
 export const BIG_TEXT: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: 'system-ui, sans-serif',
@@ -83,19 +75,44 @@ function drawBarFill(
  * seamless drifting clouds, and layered rolling hills with scenery silhouettes.
  */
 export function drawBackdrop(scene: Phaser.Scene, kind: Backdrop = 'sky'): void {
-  const key = `mg-backdrop-${kind}`;
+  const sky = scene.add.graphics().setDepth(-21);
+  const bands = 6;
+  const bandH = Math.ceil(GAME_H / bands);
+  const top = kind === 'site' ? 0x7ecbff : 0x85d0ff;
+  const bot = kind === 'site' ? 0xd9f1ff : 0xcceeff;
+  sky
+    .fillStyle(top, 1)
+    .fillRect(-STAGE_BLEED, -STAGE_BLEED, GAME_W + STAGE_BLEED * 2, STAGE_BLEED + 1);
+  for (let i = 0; i < bands; i++) {
+    sky.fillStyle(mix(top, bot, i / (bands - 1)), 1);
+    sky.fillRect(-STAGE_BLEED, i * bandH, GAME_W + STAGE_BLEED * 2, bandH + 1);
+  }
+  sky.fillStyle(bot, 1).fillRect(-STAGE_BLEED, GAME_H, GAME_W + STAGE_BLEED * 2, STAGE_BLEED);
+
+  // Full-bleed hills drawn directly in Graphics so nothing clips at x=0 or x=1280 on wide phones.
+  if (kind === 'site') {
+    sky.fillStyle(0xdfc184, 1).fillEllipse(290, GAME_H + 34, 1280, 430);
+    sky.fillStyle(0xd8b878, 1).fillEllipse(1040, GAME_H + 54, 1240, 390);
+    sky.fillStyle(0xc8a060, 1).fillEllipse(640, GAME_H + 124, GAME_W + STAGE_BLEED * 2, 420);
+    sky.fillStyle(0xbd9454, 0.45).fillEllipse(640, GAME_H + 132, GAME_W + STAGE_BLEED * 2, 408);
+    sky
+      .fillStyle(0xc8a060, 1)
+      .fillRect(-STAGE_BLEED, GAME_H - 12, GAME_W + STAGE_BLEED * 2, STAGE_BLEED + 24);
+  } else {
+    sky.fillStyle(0xa8e0b2, 0.7).fillEllipse(260, GAME_H + 40, 1320, 470);
+    sky.fillStyle(0xa8e0b2, 0.7).fillEllipse(1080, GAME_H + 48, 1300, 430);
+    sky.fillStyle(0x93dc74, 1).fillEllipse(300, GAME_H + 44, 1260, 420);
+    sky.fillStyle(0x9de280, 1).fillEllipse(1040, GAME_H + 62, 1240, 380);
+    sky.fillStyle(PALETTE.grass, 1).fillEllipse(640, GAME_H + 126, GAME_W + STAGE_BLEED * 2, 420);
+    sky
+      .fillStyle(PALETTE.grass, 1)
+      .fillRect(-STAGE_BLEED, GAME_H - 12, GAME_W + STAGE_BLEED * 2, STAGE_BLEED + 24);
+  }
+
+  const key = `mg-backdrop-detail-${kind}`;
   if (!scene.textures.exists(key)) {
     bakeCanvas(scene, key, GAME_W, GAME_H, (ctx) => {
-      // Crisp stepped sky bands (matches title screen style).
-      const bands = 6;
-      const bandH = Math.ceil(GAME_H / bands);
-      for (let i = 0; i < bands; i++) {
-        const top = kind === 'site' ? 0x7ecbff : 0x85d0ff;
-        const bot = kind === 'site' ? 0xd9f1ff : 0xcceeff;
-        ctx.fillStyle = css(mix(top, bot, i / (bands - 1)));
-        ctx.fillRect(0, i * bandH, GAME_W, bandH + 1);
-      }
-      // Sun halo + crisp warm disc.
+      // Sun halo + crisp warm disc (transparent sky behind so Graphics bands bleed seamlessly).
       circlePath(ctx, 1150, 120, 92);
       paint(ctx, 0xfff5b0, null, 0, 0.25);
       circlePath(ctx, 1150, 120, 72);
@@ -129,32 +146,11 @@ export function drawBackdrop(scene: Phaser.Scene, kind: Backdrop = 'sky'): void 
           }
           ctx.fillStyle = css(0x9fd2f0, 0.65);
         }
-        // Layered sandy construction hills with crisp ridge lips.
-        ellipsePath(ctx, 290, GAME_H + 34, 470, 215);
-        paint(ctx, 0xdfc184, null);
-        ellipsePath(ctx, 1040, GAME_H + 54, 420, 195);
-        paint(ctx, 0xd8b878, null);
-        ellipsePath(ctx, 680, GAME_H + 124, 870, 210);
-        paint(ctx, 0xc8a060, null);
-        ellipsePath(ctx, 680, GAME_H + 132, 870, 204);
-        paint(ctx, 0xbd9454, null, 0, 0.45);
       } else {
-        // Distant pale blue-green hills.
-        ellipsePath(ctx, 260, GAME_H + 40, 490, 235);
-        paint(ctx, 0xa8e0b2, null, 0, 0.7);
-        ellipsePath(ctx, 1080, GAME_H + 48, 450, 215);
-        paint(ctx, 0xa8e0b2, null, 0, 0.7);
-        // Main rolling green hills with gentle top-light ridge highlights.
-        ellipsePath(ctx, 300, GAME_H + 44, 460, 210);
-        paint(ctx, 0x93dc74, null);
-        ellipsePath(ctx, 1040, GAME_H + 62, 410, 190);
-        paint(ctx, 0x9de280, null);
-        // Tiny distant background trees on the hills (soft contrast, no heavy outlines).
+        // Tiny distant background trees and bushes (soft contrast, no heavy outlines).
         drawTree(ctx, 132, 578, 0.56, 0x62c459, 0);
         drawTree(ctx, 196, 566, 0.44, 0x5ab850, 0);
         drawTree(ctx, 1140, 588, 0.52, 0x62c459, 0);
-        ellipsePath(ctx, 680, GAME_H + 126, 870, 210);
-        paint(ctx, PALETTE.grass, null);
         drawBush(ctx, 168, 632, 76, 38, 0x60c04e, 0);
         drawBush(ctx, 1110, 638, 86, 42, 0x60c04e, 0);
       }
@@ -165,23 +161,26 @@ export function drawBackdrop(scene: Phaser.Scene, kind: Backdrop = 'sky'): void 
   createSunburst(scene, 1150, 120, 260, 10, 0xfff5a8, 0.16, -19.5);
   // Seamless shaded cloud texture (no overlapping ellipse seams!).
   cloudTexture(scene, MG_CLOUD, false, 0xffffff, 0xdff0ff);
-  // Clouds that drift across and wrap smoothly.
-  for (let i = 0; i < 4; i++) {
-    const y = 132 + i * 54 + (i % 2) * 18;
+  // Clouds that drift across the full expanded viewport and wrap smoothly.
+  const minX = -STAGE_BLEED - 140;
+  const maxX = GAME_W + STAGE_BLEED + 140;
+  const span = maxX - minX;
+  for (let i = 0; i < 6; i++) {
+    const y = 132 + (i % 4) * 54 + (i % 2) * 18;
     const c = scene.add
-      .image(-180 + i * 380, y, MG_CLOUD)
+      .image(minX + (i * span) / 6, y, MG_CLOUD)
       .setScale((0.72 + (i % 3) * 0.18) / RS)
       .setDepth(-19);
     scene.tweens.add({
       targets: c,
-      x: GAME_W + 220,
-      duration: (58 + i * 14) * 1000 * ((GAME_W + 220 - c.x) / (GAME_W + 420)),
+      x: maxX,
+      duration: (68 + i * 12) * 1000 * ((maxX - c.x) / span),
       onComplete: () => {
-        c.x = -220;
+        c.x = minX;
         scene.tweens.add({
           targets: c,
-          x: GAME_W + 220,
-          duration: (58 + i * 14) * 1000,
+          x: maxX,
+          duration: (68 + i * 12) * 1000,
           repeat: -1,
         });
       },
@@ -624,7 +623,7 @@ export abstract class MinigameScene extends Phaser.Scene {
     this.ensureRetryButton();
     sfx.play('shrug');
     voice.say('minigame-oops', { interrupt: true });
-    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x162038, 0.48).setOrigin(0, 0).setDepth(40);
+    addBleedRect(this, 0x162038, 0.48).setDepth(40);
     // Friendly bevelled cream card keeping the hearts cleanly separated from scene art.
     const next = heartsFor(this.def.hearts, this.fails + 1);
     const cardW = Math.max(460, next * 82 + 120);
@@ -707,7 +706,7 @@ export abstract class MinigameScene extends Phaser.Scene {
     const coins = this.state.finishMinigame(this.id, this.score);
     voice.say('minigame-done', { interrupt: true });
     sfx.play('tada');
-    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x162038, 0.4).setOrigin(0, 0).setDepth(40);
+    addBleedRect(this, 0x162038, 0.4).setDepth(40);
     // Warm spinning sunburst behind the reward card.
     createSunburst(this, GAME_W / 2, 260, 480, 14, 0xfff3a0, 0.24, 40.5);
     // Bevelled reward card framing stars + coin pay.

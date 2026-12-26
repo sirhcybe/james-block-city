@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { sfx } from '../audio/sfx';
 import { voice } from '../audio/voice';
 import { RS } from '../art/renderScale';
-import { GAME_H, GAME_W, PALETTE } from '../config';
+import { PALETTE } from '../config';
 import type { GameState } from '../systems/GameState';
 import { defaultSave, SAVE_KEY } from '../systems/save';
 import {
@@ -17,6 +17,7 @@ import {
 import { GamepadInput, readBrowserGamepad } from '../input/GamepadInput';
 import { fullscreenButton } from '../ui/fullscreen';
 import { STATE_KEY } from './keys';
+import { addBleedRect, centerStageCamera } from './stageCamera';
 
 const TEXT: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: 'system-ui, sans-serif',
@@ -51,11 +52,11 @@ export class GrownUpScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    centerStageCamera(this);
     fullscreenButton.setPlacement('hidden');
     this.settings = loadSettings(storage());
     this.buttons.clear();
-    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x24304f, 0.97).setOrigin(0, 0);
+    addBleedRect(this, 0x24304f, 0.97);
     this.add.text(60, 40, 'Grown-up corner', { ...TEXT, fontSize: '40px', fontStyle: 'bold' });
 
     (['sound', 'voice'] as const).forEach((kind, row) => {

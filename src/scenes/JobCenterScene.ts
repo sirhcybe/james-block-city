@@ -11,6 +11,7 @@ import type { JobId } from '../systems/missions';
 import { GamepadInput, readBrowserGamepad } from '../input/GamepadInput';
 import { STATE_KEY } from './keys';
 import { closeMenu } from './minigameKit';
+import { addBleedRect, centerStageCamera } from './stageCamera';
 
 /**
  * The Job Center at City Hall (spec 004): three uniforms on a rack. Tap one to become that job
@@ -27,11 +28,11 @@ export class JobCenterScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    centerStageCamera(this);
     this.state = this.registry.get(STATE_KEY) as GameState;
     this.cards.clear();
     this.picked = false;
-    this.add.rectangle(0, 0, GAME_W, GAME_H, 0xf3e3c0, 0.96).setOrigin(0, 0);
+    addBleedRect(this, 0xf3e3c0, 0.96);
     // The rack: a rail across the top.
     const g = this.add.graphics();
     g.lineStyle(10, PALETTE.trunk, 1);

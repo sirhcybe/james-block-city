@@ -18,6 +18,7 @@ import { addScenery, coneTexture } from '../art/scenery';
 import { GAME_H, GAME_W, PALETTE } from '../config';
 import { CementPourModel, type CPEvent } from '../systems/builderMinigames';
 import { drawBackdrop, MinigameScene } from './minigameKit';
+import { centerStageCamera, STAGE_BLEED } from './stageCamera';
 
 const MOULD = { x: GAME_W / 2 - 120, y: 240, w: 240, h: 360 };
 /** Bottom of the chute pipe the cement falls from. */
@@ -194,8 +195,13 @@ export class CementPourScene extends MinigameScene {
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    centerStageCamera(this);
     drawBackdrop(this, 'site');
+    const soil = this.add.graphics().setDepth(-2);
+    soil
+      .fillStyle(0xb98a5a, 1)
+      .fillRect(-STAGE_BLEED, 620, GAME_W + STAGE_BLEED * 2, GAME_H + STAGE_BLEED - 620);
+    soil.fillStyle(0x9a6f43, 1).fillRect(-STAGE_BLEED, 620, GAME_W + STAGE_BLEED * 2, 8);
     this.bakeStage();
     this.add
       .image(0, 0, CP_STAGE)

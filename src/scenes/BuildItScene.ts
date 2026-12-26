@@ -29,6 +29,7 @@ import {
 import type { GameState } from '../systems/GameState';
 import { EV, STATE_KEY } from './keys';
 import { addQuitButton, drawBackdrop, leaveMinigame } from './minigameKit';
+import { centerStageCamera } from './stageCamera';
 
 /** Blueprint unit in logical px, and where the blueprint paper sits. */
 const U = 78;
@@ -107,7 +108,7 @@ export class BuildItScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    centerStageCamera(this);
     drawBackdrop(this, 'site');
     // Detailed blueprint drafting paper, grained timber tray, and riveted pegboard tool panel.
     if (!this.textures.exists(BOARD_KEY)) {

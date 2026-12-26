@@ -15,6 +15,7 @@ import {
 import { GAME_H, GAME_W, PALETTE } from '../config';
 import { WindowSplashModel, type WSEvent } from '../systems/fireMinigames';
 import { drawBackdrop, MinigameScene } from './minigameKit';
+import { centerStageCamera, STAGE_BLEED } from './stageCamera';
 
 const COLS = 3;
 const W = 190;
@@ -68,12 +69,14 @@ export class WindowSplashScene extends MinigameScene {
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    centerStageCamera(this);
     drawBackdrop(this);
     // Ground sidewalk & bushes framing the base of the tower.
     const ground = this.add.graphics();
-    ground.fillStyle(PALETTE.grass, 1).fillRect(0, 622, GAME_W, GAME_H - 622);
-    ground.fillStyle(0x5fb845, 1).fillRect(0, 622, GAME_W, 7);
+    ground
+      .fillStyle(PALETTE.grass, 1)
+      .fillRect(-STAGE_BLEED, 622, GAME_W + STAGE_BLEED * 2, GAME_H + STAGE_BLEED - 622);
+    ground.fillStyle(0x5fb845, 1).fillRect(-STAGE_BLEED, 622, GAME_W + STAGE_BLEED * 2, 7);
     ground.fillStyle(PALETTE.sidewalk, 1).fillRect(X0 - 190, 616, W * COLS + 200, 26);
     ground.lineStyle(4, PALETTE.outline, 1).strokeRect(X0 - 190, 616, W * COLS + 200, 26);
     // Rooftop cornice vent behind the tower parapet, cleanly right of the time bar.
