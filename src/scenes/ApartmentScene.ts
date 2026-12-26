@@ -13,6 +13,7 @@ import { HATS } from '../systems/jobs';
 import { GamepadInput, readBrowserGamepad } from '../input/GamepadInput';
 import { STATE_KEY } from './keys';
 import { closeMenu } from './minigameKit';
+import { centerStageCamera, STAGE_BLEED } from './stageCamera';
 
 const CELL_W = 150;
 const CELL_H = 92;
@@ -45,19 +46,35 @@ export class ApartmentScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    centerStageCamera(this);
     this.state = this.registry.get(STATE_KEY) as GameState;
     this.changed = false;
     this.left = false;
     this.layout = new ApartmentLayout(this.state.progress.apartment, this.state.progress.owned);
 
     const g = this.add.graphics();
-    g.fillStyle(0xc98b5a, 1).fillRect(0, 0, GAME_W, GAME_H);
-    g.fillStyle(0xfde8d0, 1).fillRect(0, 0, GAME_W, FLOOR.y);
+    g.fillStyle(0xc98b5a, 1).fillRect(
+      -STAGE_BLEED,
+      -STAGE_BLEED,
+      GAME_W + STAGE_BLEED * 2,
+      GAME_H + STAGE_BLEED * 2,
+    );
+    g.fillStyle(0xfde8d0, 1).fillRect(
+      -STAGE_BLEED,
+      -STAGE_BLEED,
+      GAME_W + STAGE_BLEED * 2,
+      FLOOR.y + STAGE_BLEED,
+    );
     // Wallpaper stripes, a skirting board, and a window with curtains.
-    for (let x = 0; x < GAME_W; x += 60) g.fillStyle(0xf9dcc0, 1).fillRect(x, 0, 30, FLOOR.y);
-    g.fillStyle(0xfff7ec, 1).fillRect(0, FLOOR.y - 16, GAME_W, 16);
-    g.lineStyle(4, PALETTE.outline, 1).lineBetween(0, FLOOR.y - 16, GAME_W, FLOOR.y - 16);
+    for (let x = -STAGE_BLEED; x < GAME_W + STAGE_BLEED; x += 60)
+      g.fillStyle(0xf9dcc0, 1).fillRect(x, -STAGE_BLEED, 30, FLOOR.y + STAGE_BLEED);
+    g.fillStyle(0xfff7ec, 1).fillRect(-STAGE_BLEED, FLOOR.y - 16, GAME_W + STAGE_BLEED * 2, 16);
+    g.lineStyle(4, PALETTE.outline, 1).lineBetween(
+      -STAGE_BLEED,
+      FLOOR.y - 16,
+      GAME_W + STAGE_BLEED,
+      FLOOR.y - 16,
+    );
     const wx = GAME_W / 2 + 140;
     addScenery(this, paneTexture(this, 220, 140), wx, 50);
     const drapes = this.add.graphics();
@@ -131,8 +148,7 @@ export class ApartmentScene extends Phaser.Scene {
     );
     this.input.on('dragend', (p: Phaser.Input.Pointer, obj: Phaser.GameObjects.Image) => {
       const item = obj.name;
-      const wx = p.x / RS;
-      const wy = p.y / RS;
+      const { x: wx, y: wy } = this.cameras.main.getWorldPoint(p.x, p.y);
       const gx = Math.floor((wx - FLOOR.x) / CELL_W);
       const gy = Math.floor((wy - FLOOR.y) / CELL_H);
       if (this.layout.inRoom(gx, gy)) this.placeItem(item, gx, gy);

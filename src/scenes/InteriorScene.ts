@@ -19,6 +19,7 @@ import { RS } from '../art/renderScale';
 import { addScenery, toastTexture } from '../art/scenery';
 import { GAME_H, GAME_W, PALETTE } from '../config';
 import { EV } from './keys';
+import { centerStageCamera, STAGE_BLEED } from './stageCamera';
 
 /** One grumpy little flame in a room, put out with two sprays. */
 interface RoomFlame {
@@ -68,11 +69,7 @@ export class InteriorScene extends Phaser.Scene {
     const OL = PALETTE.outline;
     bakeCanvas(this, KITCHEN_BG, GAME_W * RS, GAME_H * RS, (ctx) => {
       ctx.scale(RS, RS);
-      // Warm cozy cream wall with subtle vertical wallpaper stripes.
-      ctx.fillStyle = css(0xfff4d9);
-      ctx.fillRect(0, 0, GAME_W, 520);
-      ctx.fillStyle = css(0xfaecc6, 0.55);
-      for (let sx = 0; sx < GAME_W; sx += 72) ctx.fillRect(sx, 0, 26, 520);
+      // Wall, wallpaper stripes, baseboard & hardwood floor are drawn full-bleed in create().
       // Soft ceiling pendant lamp cone & cord.
       ctx.fillStyle = css(0xfff8c4, 0.22);
       polyPath(ctx, [
@@ -151,26 +148,7 @@ export class InteriorScene extends Phaser.Scene {
         }
       }
 
-      // Baseboard & hardwood plank floor.
-      ctx.fillStyle = css(0x8e623a);
-      ctx.fillRect(0, 502, GAME_W, 18);
-      ctx.fillStyle = css(0xd9b086);
-      ctx.fillRect(0, 520, GAME_W, GAME_H - 520);
-      ctx.strokeStyle = css(0xb5885c, 0.55);
-      ctx.lineWidth = 3;
-      for (let fy = 560; fy < GAME_H; fy += 46) {
-        ctx.beginPath();
-        ctx.moveTo(0, fy);
-        ctx.lineTo(GAME_W, fy);
-        ctx.stroke();
-      }
-      drawWoodGrain(ctx, 0, 520, GAME_W, GAME_H - 520, 0x9c6e44, 6, 0.22);
-      ctx.strokeStyle = css(OL);
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(0, 520);
-      ctx.lineTo(GAME_W, 520);
-      ctx.stroke();
+      // Baseboard & hardwood plank floor are drawn full-bleed in create() for seamless edges.
 
       // Welcome mat by the door.
       roundRectPath(ctx, 48, 536, 146, 30, 8);
@@ -291,8 +269,39 @@ export class InteriorScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    centerStageCamera(this);
     this.bakeKitchen();
+    const bg = this.add.graphics().setDepth(-1);
+    // Seamless full-bleed cream wall, wallpaper stripes (aligned to sx = 0 + 72k), baseboard & floor.
+    bg.fillStyle(0xfff4d9, 1).fillRect(
+      -STAGE_BLEED,
+      -STAGE_BLEED,
+      GAME_W + STAGE_BLEED * 2,
+      520 + STAGE_BLEED,
+    );
+    bg.fillStyle(0xfaecc6, 0.55);
+    for (let sx = -72 * 9; sx < GAME_W + STAGE_BLEED; sx += 72) {
+      bg.fillRect(sx, -STAGE_BLEED, 26, 520 + STAGE_BLEED);
+    }
+    // Pendant lamp cord extension for taller-than-16:9 screens.
+    bg.lineStyle(4, PALETTE.outline, 1).lineBetween(570, -STAGE_BLEED, 570, 2);
+    bg.fillStyle(0x8e623a, 1).fillRect(-STAGE_BLEED, 502, GAME_W + STAGE_BLEED * 2, 18);
+    bg.fillStyle(0xd9b086, 1).fillRect(
+      -STAGE_BLEED,
+      520,
+      GAME_W + STAGE_BLEED * 2,
+      GAME_H + STAGE_BLEED - 520,
+    );
+    bg.lineStyle(3, 0xb5885c, 0.55);
+    for (let fy = 560; fy < GAME_H + STAGE_BLEED; fy += 46) {
+      bg.lineBetween(-STAGE_BLEED, fy, GAME_W + STAGE_BLEED, fy);
+    }
+    bg.lineStyle(2, 0x9c6e44, 0.14);
+    for (let fy = 538; fy < GAME_H + STAGE_BLEED; fy += 46) {
+      bg.lineBetween(-STAGE_BLEED, fy, GAME_W + STAGE_BLEED, fy);
+      bg.lineBetween(-STAGE_BLEED, fy + 11, GAME_W + STAGE_BLEED, fy + 11);
+    }
+    bg.lineStyle(6, PALETTE.outline, 1).lineBetween(-STAGE_BLEED, 520, GAME_W + STAGE_BLEED, 520);
     this.add
       .image(0, 0, KITCHEN_BG)
       .setOrigin(0, 0)

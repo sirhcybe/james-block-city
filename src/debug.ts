@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { GAME_W } from './config';
+import { GAME_H, GAME_W } from './config';
 import { gridToScreen } from './iso/projection';
 import { sfx } from './audio/sfx';
 import { voice } from './audio/voice';
@@ -208,12 +208,14 @@ export function installDebugHook(game: Phaser.Game): void {
       return { x: rect.left + sx * k, y: rect.top + sy * k };
     },
     logicalToClient: (x, y) => {
-      const { rect } = canvasScale();
-      const k = rect.width / GAME_W;
-      return { x: rect.left + x * k, y: rect.top + y * k };
+      const { rect, k } = canvasScale();
+      const rs = Math.min(game.scale.width / GAME_W, game.scale.height / GAME_H);
+      const offX = (game.scale.width / rs - GAME_W) / 2;
+      const offY = (game.scale.height / rs - GAME_H) / 2;
+      return { x: rect.left + (x + offX) * rs * k, y: rect.top + (y + offY) * rs * k };
     },
     fps: () => game.loop.actualFps,
-    renderScale: () => game.scale.width / GAME_W,
+    renderScale: () => Math.min(game.scale.width / GAME_W, game.scale.height / GAME_H),
     enterCar: () => {
       const c = city();
       if (!c) return;

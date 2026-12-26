@@ -17,6 +17,7 @@ import {
 import { GAME_H, GAME_W, PALETTE } from '../config';
 import { LadderRescueModel, LR, type LREvent } from '../systems/fireMinigames';
 import { drawBackdrop, MinigameScene } from './minigameKit';
+import { centerStageCamera, STAGE_BLEED } from './stageCamera';
 
 const GROUND = 640;
 const FLOOR_H = 66;
@@ -69,12 +70,17 @@ export class LadderRescueScene extends MinigameScene {
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    centerStageCamera(this);
     drawBackdrop(this);
     const g = this.add.graphics();
     // Grass with crisp darker top edge and sidewalk pad under the tower + fire truck.
-    g.fillStyle(PALETTE.grass, 1).fillRect(0, GROUND, GAME_W, GAME_H - GROUND);
-    g.fillStyle(0x5fb845, 1).fillRect(0, GROUND, GAME_W, 8);
+    g.fillStyle(PALETTE.grass, 1).fillRect(
+      -STAGE_BLEED,
+      GROUND,
+      GAME_W + STAGE_BLEED * 2,
+      GAME_H + STAGE_BLEED - GROUND,
+    );
+    g.fillStyle(0x5fb845, 1).fillRect(-STAGE_BLEED, GROUND, GAME_W + STAGE_BLEED * 2, 8);
     g.fillStyle(PALETTE.sidewalk, 1).fillRoundedRect(330, GROUND - 8, 720, 22, 6);
     g.fillStyle(0xb8bec9, 1).fillRect(330, GROUND + 6, 720, 8);
     g.lineStyle(4, PALETTE.outline, 1).strokeRoundedRect(330, GROUND - 8, 720, 22, 6);

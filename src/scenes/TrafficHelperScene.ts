@@ -2,12 +2,14 @@ import type Phaser from 'phaser';
 import { sfx } from '../audio/sfx';
 import { voice } from '../audio/voice';
 import { characterFrameKey } from '../art/characters';
+import { darken, mix } from '../art/color';
 import { MG, MG_CAR_COLORS, ROAD } from '../art/minigame';
 import { burstPuff, burstStars, cloudTexture } from '../art/minigameFx';
 import { RS, WT } from '../art/renderScale';
-import { GAME_W, PALETTE } from '../config';
+import { GAME_H, GAME_W, PALETTE } from '../config';
 import { TrafficHelperModel, type THEvent } from '../systems/minigames';
 import { MinigameScene } from './minigameKit';
+import { centerStageCamera, STAGE_BLEED } from './stageCamera';
 
 const CROSS_X = 640;
 const WAIT_Y = 505;
@@ -57,7 +59,55 @@ export class TrafficHelperScene extends MinigameScene {
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    centerStageCamera(this);
+    const bg = this.add.graphics().setDepth(-1);
+    const x0 = -STAGE_BLEED;
+    const w = GAME_W + STAGE_BLEED * 2;
+    for (let i = 0; i < 4; i++) {
+      bg.fillStyle(mix(0x8fd3ff, 0xcceeff, i / 3), 1).fillRect(x0, i * 54, w, 56);
+    }
+    bg.fillStyle(0x8fd3ff, 1).fillRect(x0, -STAGE_BLEED, w, STAGE_BLEED + 1);
+    // Distant rolling green hills spanning full width with no vertical clip edges.
+    bg.fillStyle(0x9ce280, 1);
+    bg.fillEllipse(640, 232, 1680, 148);
+    bg.fillEllipse(-460, 240, 960, 118);
+    bg.fillEllipse(GAME_W + 460, 240, 960, 118);
+    // Far & near lawn grass.
+    bg.fillStyle(PALETTE.grass, 1).fillRect(x0, 204, w, 60);
+    bg.fillStyle(PALETTE.grass, 1).fillRect(
+      x0,
+      ROAD.bottom + 60,
+      w,
+      GAME_H + STAGE_BLEED - ROAD.bottom - 60,
+    );
+    // Picket fence slats + horizontal rails.
+    for (let fx = 12 - 24 * 27; fx < GAME_W + STAGE_BLEED; fx += 24) {
+      bg.fillStyle(0xffffff, 1).fillRoundedRect(fx, 232, 10, 30, 3);
+      bg.lineStyle(2, PALETTE.outline, 1).strokeRoundedRect(fx, 232, 10, 30, 3);
+    }
+    bg.fillStyle(0xffffff, 1).fillRect(x0, 240, w, 5).fillRect(x0, 252, w, 5);
+    // Sidewalks, kerbs & paving seams.
+    bg.fillStyle(PALETTE.sidewalk, 1).fillRect(x0, 260, w, ROAD.top - 260);
+    bg.fillStyle(PALETTE.sidewalk, 1).fillRect(x0, ROAD.bottom, w, 60);
+    bg.fillStyle(0xc6cbd6, 1)
+      .fillRect(x0, ROAD.top - 8, w, 8)
+      .fillRect(x0, ROAD.bottom, w, 8);
+    bg.lineStyle(2.5, 0xb8bec9, 1);
+    for (let sx = 64 - 96 * 7; sx < GAME_W + STAGE_BLEED; sx += 96) {
+      bg.lineBetween(sx, 260, sx - 12, ROAD.top);
+      bg.lineBetween(sx, ROAD.bottom, sx - 12, ROAD.bottom + 60);
+    }
+    // Asphalt road, shadow strip, aligned yellow center dashes (skipping crosswalk) & edge outlines.
+    bg.fillStyle(PALETTE.road, 1).fillRect(x0, ROAD.top, w, ROAD.bottom - ROAD.top);
+    bg.fillStyle(darken(PALETTE.road, 0.1), 1).fillRect(x0, ROAD.top, w, 12);
+    bg.fillStyle(0xffe066, 0.82);
+    for (let lx = 20 - 78 * 9; lx < GAME_W + STAGE_BLEED; lx += 78) {
+      if (lx > 480 && lx < 740) continue;
+      bg.fillRoundedRect(lx, (ROAD.top + ROAD.bottom) / 2 - 4, 42, 8, 4);
+    }
+    bg.lineStyle(4, PALETTE.outline, 1)
+      .lineBetween(x0, ROAD.top, x0 + w, ROAD.top)
+      .lineBetween(x0, ROAD.bottom, x0 + w, ROAD.bottom);
     this.add
       .image(0, 0, MG.bg)
       .setOrigin(0, 0)

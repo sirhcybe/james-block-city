@@ -15,6 +15,7 @@ import {
 import { GAME_H, GAME_W, PALETTE } from '../config';
 import { BlockStackModel, type BSEvent } from '../systems/builderMinigames';
 import { drawBackdrop, MinigameScene } from './minigameKit';
+import { centerStageCamera, STAGE_BLEED } from './stageCamera';
 
 const GROUND = 660;
 const BLOCK_H = 46;
@@ -61,13 +62,15 @@ export class BlockStackScene extends MinigameScene {
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    centerStageCamera(this);
     drawBackdrop(this, 'site');
 
     // Ground site strip, wooden fence & safety cones anchoring the construction yard.
     const yard = this.add.graphics();
-    yard.fillStyle(0xb98a5a, 1).fillRect(0, GROUND + 10, GAME_W, GAME_H - GROUND);
-    yard.fillStyle(0x9a6f43, 1).fillRect(0, GROUND + 10, GAME_W, 7);
+    yard
+      .fillStyle(0xb98a5a, 1)
+      .fillRect(-STAGE_BLEED, GROUND + 10, GAME_W + STAGE_BLEED * 2, GAME_H + STAGE_BLEED - GROUND);
+    yard.fillStyle(0x9a6f43, 1).fillRect(-STAGE_BLEED, GROUND + 10, GAME_W + STAGE_BLEED * 2, 7);
     // Subtle construction pebbles on the ground strip.
     yard.fillStyle(0x9a6f43, 0.7);
     for (const [px, py, r] of [

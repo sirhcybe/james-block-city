@@ -13,6 +13,7 @@ import { minigamesShort, type ShopItem } from '../systems/shop';
 import { GamepadInput, readBrowserGamepad } from '../input/GamepadInput';
 import { STATE_KEY } from './keys';
 import { BIG_TEXT, closeMenu } from './minigameKit';
+import { addBleedRect, centerStageCamera, STAGE_BLEED } from './stageCamera';
 
 type Tab = ShopItem['tab'];
 const TABS: { tab: Tab; icon: IconName }[] = [
@@ -47,7 +48,7 @@ export class ShopScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    centerStageCamera(this);
     this.state = this.registry.get(STATE_KEY) as GameState;
     this.cards.clear();
     this.tabImgs.clear();
@@ -56,18 +57,19 @@ export class ShopScene extends Phaser.Scene {
     this.bought = null;
     this.changed = false;
     this.closed = false;
-    this.add.rectangle(0, 0, GAME_W, GAME_H, 0xffe9b0, 0.95).setOrigin(0, 0);
+    addBleedRect(this, 0xffe9b0, 0.95);
     const g = this.add.graphics();
     // The shop awning: stripes that each end in a round scallop, with the outline under it.
     g.fillStyle(PALETTE.outline, 1);
-    for (let x = 0; x < GAME_W; x += 80) g.fillEllipse(x + 40, 30, 88, 44);
-    for (let x = 0; x < GAME_W; x += 80) {
-      const c = (x / 80) % 2 ? 0xffffff : 0xe63946;
+    for (let x = -STAGE_BLEED; x < GAME_W + STAGE_BLEED; x += 80) {
+      g.fillEllipse(x + 40, 30, 88, 44);
+    }
+    for (let x = -STAGE_BLEED; x < GAME_W + STAGE_BLEED; x += 80) {
+      const c = Math.abs(x / 80) % 2 ? 0xffffff : 0xe63946;
       g.fillStyle(c, 1);
-      g.fillRect(x, 0, 80, 30);
+      g.fillRect(x, -STAGE_BLEED, 80, 30 + STAGE_BLEED);
       g.fillEllipse(x + 40, 30, 80, 36);
     }
-    g.fillStyle(0x000000, 0.08).fillRect(0, 0, GAME_W, 10);
 
     // Picture tabs.
     TABS.forEach(({ tab, icon }, i) => {

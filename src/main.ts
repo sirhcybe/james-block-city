@@ -55,7 +55,7 @@ const game = new Phaser.Game({
   backgroundColor: PALETTE.water,
   disableContextMenu: true,
   scale: {
-    mode: Phaser.Scale.FIT,
+    mode: Phaser.Scale.EXPAND,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   input: { activePointers: 3 },

@@ -18,6 +18,7 @@ import { RS, WT } from '../art/renderScale';
 import { GAME_H, GAME_W, PALETTE } from '../config';
 import { WhoTookItModel, type Clue, type Round, type WTIEvent } from '../systems/whoTookIt';
 import { MinigameScene } from './minigameKit';
+import { centerStageCamera, STAGE_BLEED } from './stageCamera';
 
 const FEET_Y = 600;
 const SPACING = 210;
@@ -187,7 +188,22 @@ export class WhoTookItScene extends MinigameScene {
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    centerStageCamera(this);
+    const bg = this.add.graphics().setDepth(-1);
+    const drawWing = (x0: number, w: number) => {
+      bg.fillStyle(0x88b4e8, 1).fillRect(x0, -STAGE_BLEED, w, STAGE_BLEED + 1);
+      for (let i = 0; i < 6; i++) {
+        bg.fillStyle(mix(0x88b4e8, 0xa8c8f2, i / 5), 1).fillRect(x0, i * 100, w, 102);
+      }
+      bg.fillStyle(0xffffff, 0.22).fillRect(x0, 0, w, 92);
+      bg.fillStyle(0x5d7aa3, 1).fillRect(x0, FEET_Y - 28, w, 18);
+      bg.fillStyle(0xd9dce3, 1).fillRect(x0, FEET_Y - 10, w, GAME_H + STAGE_BLEED - FEET_Y + 10);
+      bg.fillStyle(0xc8cdd8, 1);
+      for (let fy = FEET_Y + 14; fy < GAME_H + STAGE_BLEED; fy += 48) bg.fillRect(x0, fy, w, 4);
+      bg.lineStyle(6, PALETTE.outline, 1).lineBetween(x0, FEET_Y - 10, x0 + w, FEET_Y - 10);
+    };
+    drawWing(-STAGE_BLEED, STAGE_BLEED + 4);
+    drawWing(GAME_W - 4, STAGE_BLEED + 4);
     this.bakeRoom();
     this.add
       .image(0, 0, WTI_BG)

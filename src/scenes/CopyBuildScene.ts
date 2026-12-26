@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio/sfx';
 import { voice } from '../audio/voice';
-import { bakeCanvas, circlePath, clipped, css, paint, polyPath, roundRectPath } from '../art/bake';
+import { bakeCanvas, circlePath, clipped, css, paint, roundRectPath } from '../art/bake';
 import { darken, lighten } from '../art/color';
 import { iconKey } from '../art/menu';
 import {
@@ -15,6 +15,7 @@ import { RS } from '../art/renderScale';
 import { GAME_H, GAME_W, PALETTE } from '../config';
 import { CopyBuildModel, type CBEvent } from '../systems/builderMinigames';
 import { MinigameScene } from './minigameKit';
+import { centerStageCamera, STAGE_BLEED } from './stageCamera';
 
 /** Square colours: 0 = empty socket, then red, yellow, teal. */
 const FILL = [0xe6ebf2, PALETTE.fireRed, PALETTE.builderYellow, PALETTE.harborTeal];
@@ -84,21 +85,7 @@ export class CopyBuildScene extends MinigameScene {
     const OL = PALETTE.outline;
     bakeCanvas(this, CB_BG, GAME_W * RS, GAME_H * RS, (ctx) => {
       ctx.scale(RS, RS);
-      // Warm cream workshop table background with subtle striped texture.
-      ctx.fillStyle = css(0xf5e6c5);
-      ctx.fillRect(0, 0, GAME_W, GAME_H);
-      ctx.fillStyle = css(0xebd9b0, 0.45);
-      for (let sx = -GAME_H; sx < GAME_W + GAME_H; sx += 90) {
-        polyPath(ctx, [
-          [sx, 0],
-          [sx + 40, 0],
-          [sx - 120, GAME_H],
-          [sx - 160, GAME_H],
-        ]);
-        ctx.fill();
-      }
-      ctx.fillStyle = css(0xffffff, 0.35);
-      ctx.fillRect(0, 0, GAME_W, 92);
+      // Background cream table & stripes are drawn full-bleed in create() for seamless widescreen/4:3.
 
       // Left: Blue blueprint clipboard with faint grid, corner pins & metallic binder clip.
       roundRectPath(ctx, 98, 198, 320, 344, 24);
@@ -177,7 +164,36 @@ export class CopyBuildScene extends MinigameScene {
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    centerStageCamera(this);
+    const bg = this.add.graphics().setDepth(-1);
+    bg.fillStyle(0xf5e6c5, 1).fillRect(
+      -STAGE_BLEED,
+      -STAGE_BLEED,
+      GAME_W + STAGE_BLEED * 2,
+      GAME_H + STAGE_BLEED * 2,
+    );
+    bg.fillStyle(0xebd9b0, 0.45);
+    const yTop = -STAGE_BLEED;
+    const yBot = GAME_H + STAGE_BLEED;
+    const shiftTop = (120 / GAME_H) * STAGE_BLEED;
+    const shiftBot = (120 / GAME_H) * (GAME_H + STAGE_BLEED);
+    for (let sx = -STAGE_BLEED - GAME_H; sx < GAME_W + STAGE_BLEED + GAME_H; sx += 90) {
+      bg.fillPoints(
+        [
+          { x: sx + shiftTop, y: yTop },
+          { x: sx + shiftTop + 40, y: yTop },
+          { x: sx - shiftBot, y: yBot },
+          { x: sx - shiftBot - 40, y: yBot },
+        ],
+        true,
+      );
+    }
+    bg.fillStyle(0xffffff, 0.35).fillRect(
+      -STAGE_BLEED,
+      -STAGE_BLEED,
+      GAME_W + STAGE_BLEED * 2,
+      STAGE_BLEED + 92,
+    );
     this.bakeStage();
     this.add
       .image(0, 0, CB_BG)

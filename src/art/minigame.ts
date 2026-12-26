@@ -11,7 +11,7 @@ import {
   roundRectPath,
   type Ctx,
 } from './bake';
-import { darken, lighten, mix } from './color';
+import { darken, lighten } from './color';
 import { drawBush, drawTree } from './minigameFx';
 import { RS } from './renderScale';
 
@@ -357,31 +357,13 @@ export function bakeMinigameArt(scene: Phaser.Scene): void {
   if (!scene.textures.exists(MG.bg)) {
     bakeCanvas(scene, MG.bg, GAME_W * RS, GAME_H * RS, (ctx) => {
       ctx.scale(RS, RS);
-      // Multi-band sky.
-      for (let i = 0; i < 4; i++) {
-        ctx.fillStyle = css(mix(0x8fd3ff, 0xcceeff, i / 3));
-        ctx.fillRect(0, i * 54, GAME_W, 56);
-      }
+      // Sky, hills, grass, fence, sidewalks, kerbs, road & dashes are drawn full-bleed in
+      // TrafficHelperScene so wide phones and 4:3 tablets have zero seams.
       // Sun tucked cleanly into open blue sky between the houses and the traffic light.
       circlePath(ctx, 660, 120, 42);
       paint(ctx, 0xfff5b0, null, 0, 0.45);
       circlePath(ctx, 660, 120, 28);
       paint(ctx, 0xffe066, null);
-      // Distant soft hill behind the street.
-      ellipsePath(ctx, 640, 232, 760, 74);
-      paint(ctx, 0x9ce280, null);
-      // Far & near lawn grass.
-      ctx.fillStyle = css(PALETTE.grass);
-      ctx.fillRect(0, 204, GAME_W, 60);
-      ctx.fillRect(0, ROAD.bottom + 60, GAME_W, GAME_H - ROAD.bottom - 60);
-      // White picket fence strip behind the sidewalks.
-      for (let fx = 12; fx < GAME_W; fx += 24) {
-        roundRectPath(ctx, fx, 232, 10, 30, 3);
-        paint(ctx, 0xffffff, OL, 2);
-      }
-      ctx.fillStyle = css(0xffffff);
-      ctx.fillRect(0, 240, GAME_W, 5);
-      ctx.fillRect(0, 252, GAME_W, 5);
       // Charming trees & bushes framing the street and crosswalk gap.
       drawTree(ctx, 40, 260, 0.72, 0x52b74a, 3);
       drawTree(ctx, 456, 260, 0.66, 0x62c459, 3);
@@ -394,43 +376,6 @@ export function bakeMinigameArt(scene: Phaser.Scene): void {
       // Little street lamps on far sidewalk.
       drawLampPost(ctx, 514, 272);
       drawLampPost(ctx, 740, 272);
-      // Sidewalks with paving seams and bevelled kerb edges.
-      ctx.fillStyle = css(PALETTE.sidewalk);
-      ctx.fillRect(0, 260, GAME_W, ROAD.top - 260);
-      ctx.fillRect(0, ROAD.bottom, GAME_W, 60);
-      ctx.fillStyle = css(0xc6cbd6);
-      ctx.fillRect(0, ROAD.top - 8, GAME_W, 8);
-      ctx.fillRect(0, ROAD.bottom, GAME_W, 8);
-      ctx.strokeStyle = css(0xb8bec9);
-      ctx.lineWidth = 2.5;
-      for (let sx = 64; sx < GAME_W; sx += 96) {
-        ctx.beginPath();
-        ctx.moveTo(sx, 260);
-        ctx.lineTo(sx - 12, ROAD.top);
-        ctx.moveTo(sx, ROAD.bottom);
-        ctx.lineTo(sx - 12, ROAD.bottom + 60);
-        ctx.stroke();
-      }
-      // Asphalt road with slight lane tint variation & dashed center line.
-      ctx.fillStyle = css(PALETTE.road);
-      ctx.fillRect(0, ROAD.top, GAME_W, ROAD.bottom - ROAD.top);
-      ctx.fillStyle = css(darken(PALETTE.road, 0.1));
-      ctx.fillRect(0, ROAD.top, GAME_W, 12);
-      ctx.fillStyle = css(0xffe066, 0.82);
-      for (let lx = 20; lx < GAME_W; lx += 78) {
-        if (lx > 480 && lx < 740) continue;
-        roundRectPath(ctx, lx, (ROAD.top + ROAD.bottom) / 2 - 4, 42, 8, 4);
-        ctx.fill();
-      }
-      // Road edge outlines.
-      ctx.strokeStyle = css(OL);
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(0, ROAD.top);
-      ctx.lineTo(GAME_W, ROAD.top);
-      ctx.moveTo(0, ROAD.bottom);
-      ctx.lineTo(GAME_W, ROAD.bottom);
-      ctx.stroke();
       // Crosswalk zebra stripes with soft drop shadow.
       for (let y = ROAD.top + 10; y < ROAD.bottom - 10; y += 30) {
         roundRectPath(ctx, 565, y + 2, 150, 16, 4);

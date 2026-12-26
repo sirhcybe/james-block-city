@@ -10,6 +10,7 @@ import type { GameState } from '../systems/GameState';
 import { GamepadInput, readBrowserGamepad } from '../input/GamepadInput';
 import { STATE_KEY } from './keys';
 import { closeMenu } from './minigameKit';
+import { addBleedRect, centerStageCamera } from './stageCamera';
 
 /**
  * The mission board on the station wall (AC15): one picture card per mission of the job, with the
@@ -25,10 +26,10 @@ export class MissionBoardScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    centerStageCamera(this);
     this.state = this.registry.get(STATE_KEY) as GameState;
     this.cards = [];
-    this.add.rectangle(0, 0, GAME_W, GAME_H, 0x1f4fa8, 0.92).setOrigin(0, 0);
+    addBleedRect(this, 0x1f4fa8, 0.92);
 
     const missions = this.state.content.missions.filter(
       (m) => m.job === this.state.job && isJobMission(m),

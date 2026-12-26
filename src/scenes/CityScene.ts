@@ -86,6 +86,7 @@ import {
   type HudInfo,
   type MinigameResult,
 } from './keys';
+import { stageOffset } from './stageCamera';
 
 interface Prop {
   def: BuildingDef;
@@ -1190,9 +1191,10 @@ export class CityScene extends Phaser.Scene implements MissionWorld {
 
   private sample(p: Phaser.Input.Pointer): PointerSample {
     const w = this.cameras.main.getWorldPoint(p.x, p.y);
+    const off = stageOffset(this.scale);
     return {
       id: p.id,
-      screen: { x: p.x / RS, y: p.y / RS },
+      screen: { x: p.x / RS - off.x, y: p.y / RS - off.y },
       world: { x: w.x, y: w.y },
       isTouch: p.wasTouch,
       time: this.time.now,
@@ -1201,8 +1203,9 @@ export class CityScene extends Phaser.Scene implements MissionWorld {
 
   /** Pointer events on HUD buttons belong to the HUD, not the world. */
   private onUi(p: Phaser.Input.Pointer): boolean {
+    const off = stageOffset(this.scale);
     const hit = this.registry.get(HUD_HIT_KEY) as ((x: number, y: number) => boolean) | undefined;
-    return !!hit?.(p.x / RS, p.y / RS);
+    return !!hit?.(p.x / RS - off.x, p.y / RS - off.y);
   }
 
   private wireInput(): void {

@@ -20,6 +20,7 @@ import { FIRE_TRUCK, MIXER_TRUCK, POLICE_CAR, vehicleFrameKey } from '../art/veh
 import { GamepadInput, readBrowserGamepad } from '../input/GamepadInput';
 import type { GameState } from '../systems/GameState';
 import { MAP_KEY, STATE_KEY } from './keys';
+import { centerStageCamera, STAGE_BLEED } from './stageCamera';
 
 /**
  * The home screen (spec 008): the city's skyline on its island, the three heroes by their
@@ -37,7 +38,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.cameras.main.setZoom(RS).setOrigin(0, 0).setBackgroundColor(XMAS.winterWater);
+    centerStageCamera(this).setBackgroundColor(XMAS.winterWater);
     this.flakes = [];
     const state = this.registry.get(STATE_KEY) as GameState | undefined;
 
@@ -48,8 +49,14 @@ export class TitleScene extends Phaser.Scene {
     const bandH = Math.ceil(440 / bands);
     for (let i = 0; i < bands; i++) {
       bg.fillStyle(mix(XMAS.skyTop, XMAS.skyBottom, i / (bands - 1)), 1);
-      bg.fillRect(0, i * bandH, GAME_W, bandH + 1);
+      bg.fillRect(-STAGE_BLEED, i * bandH, GAME_W + STAGE_BLEED * 2, bandH + 1);
     }
+    bg.fillStyle(XMAS.skyTop, 1).fillRect(
+      -STAGE_BLEED,
+      -STAGE_BLEED,
+      GAME_W + STAGE_BLEED * 2,
+      STAGE_BLEED + 1,
+    );
     bg.fillStyle(0xfff8d6, 0.42).fillCircle(150, 190, 86);
     bg.fillStyle(0xfff0a0, 0.95).fillCircle(150, 190, 52);
     for (let i = 0; i < 5; i++) {
@@ -66,12 +73,30 @@ export class TitleScene extends Phaser.Scene {
       });
     }
     // Festive string lights draped along the top edge behind the bouncing block title.
-    drawStringLights(bg, { x: -10, y: 12 }, { x: GAME_W + 10, y: 12 }, 1.15, 22, 0, 22);
+    drawStringLights(
+      bg,
+      { x: -STAGE_BLEED, y: 12 },
+      { x: GAME_W + STAGE_BLEED, y: 12 },
+      1.15,
+      36,
+      0,
+      22,
+    );
 
     // Winter sea with moving waves, and the snow-covered island the city stands on.
     const sea = this.add.graphics();
-    sea.fillStyle(XMAS.winterWater, 1).fillRect(0, 430, GAME_W, GAME_H - 430);
-    const waves = this.add.tileSprite(0, 430, GAME_W, GAME_H - 430, SEA.waves).setOrigin(0, 0);
+    sea
+      .fillStyle(XMAS.winterWater, 1)
+      .fillRect(-STAGE_BLEED, 430, GAME_W + STAGE_BLEED * 2, GAME_H + STAGE_BLEED - 430);
+    const waves = this.add
+      .tileSprite(
+        -STAGE_BLEED,
+        430,
+        GAME_W + STAGE_BLEED * 2,
+        GAME_H + STAGE_BLEED - 430,
+        SEA.waves,
+      )
+      .setOrigin(0, 0);
     waves.setTileScale(0.6);
     this.tweens.add({ targets: waves, tilePositionX: 400, duration: 40000, repeat: -1 });
     const land = this.add.graphics();
