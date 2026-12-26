@@ -284,18 +284,19 @@ test('the grown-up corner: a tap does nothing, a 2 s hold opens it; levels, unlo
   // Sound off, voice quiet: saved apart from the game save and kept after a reload.
   const at = (x: number, y: number) =>
     page.evaluate(([a, b]) => window.__jbc!.logicalToClient(a!, b!), [x, y]);
-  let p = await at(420, 170);
+  let p = await at(420, 148);
   await page.mouse.click(p.x, p.y);
-  p = await at(620, 280);
+  p = await at(620, 242);
   await page.mouse.click(p.x, p.y);
   expect(
     await page.evaluate(() => JSON.parse(localStorage.getItem('jbc.settings') ?? 'null')),
   ).toEqual({
     sound: 0,
     voice: 0.5,
+    captions: true,
   });
   // Unlock everything.
-  p = await at(300, 420);
+  p = await at(300, 446);
   await page.mouse.click(p.x, p.y);
   const saved = (await page.evaluate(() => window.__jbc!.saved())) as {
     badges: string[];
@@ -304,7 +305,7 @@ test('the grown-up corner: a tap does nothing, a 2 s hold opens it; levels, unlo
   expect(saved.badges).toEqual(['cop', 'fire', 'builder']);
   expect(saved.owned).toEqual(expect.arrayContaining(['police-bike', 'long-ladder', 'giant-drum']));
   // Reset needs a 3 s hold, then the game reloads with a fresh save (settings stay).
-  p = await at(300, 530);
+  p = await at(300, 542);
   await page.mouse.move(p.x, p.y);
   await page.mouse.down();
   await page.waitForEvent('load', { timeout: 60_000 });
@@ -317,6 +318,7 @@ test('the grown-up corner: a tap does nothing, a 2 s hold opens it; levels, unlo
   ).toEqual({
     sound: 0,
     voice: 0.5,
+    captions: true,
   });
   expect(errors).toEqual([]);
 });

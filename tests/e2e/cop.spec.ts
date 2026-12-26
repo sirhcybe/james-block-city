@@ -167,7 +167,15 @@ test('Pro lock + Shop: no bike, no Pro missions; "not yet" costs nothing; 90 coi
   expect(s.coins).toBe(10);
   expect(s.owned).toContain('police-bike');
   await expect.poll(async () => (await st(page)).offer, LONG).toBe('rooftop-run');
-  expect(await page.evaluate(() => document.body.innerText.trim())).toBe('');
+  const nonCaptionText = await page.evaluate(() => {
+    const c = document.getElementById('jbc-caption');
+    const prev = c?.style.display ?? '';
+    if (c) c.style.display = 'none';
+    const text = document.body.innerText.trim();
+    if (c) c.style.display = prev;
+    return text;
+  });
+  expect(nonCaptionText).toBe('');
   expect(errors).toEqual([]);
 });
 

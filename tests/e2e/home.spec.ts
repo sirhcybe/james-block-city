@@ -164,5 +164,13 @@ test('Errands: three people need help from the very start (AC6)', async ({ page 
   const e = (await st(page)).errands;
   expect(Object.values(e).filter((x) => x === 'offered').length).toBeGreaterThanOrEqual(3);
   expect(Object.keys(e).length).toBeGreaterThanOrEqual(19);
-  expect(await page.evaluate(() => document.body.innerText.trim())).toBe('');
+  const nonCaptionText = await page.evaluate(() => {
+    const c = document.getElementById('jbc-caption');
+    const prev = c?.style.display ?? '';
+    if (c) c.style.display = 'none';
+    const text = document.body.innerText.trim();
+    if (c) c.style.display = prev;
+    return text;
+  });
+  expect(nonCaptionText).toBe('');
 });
