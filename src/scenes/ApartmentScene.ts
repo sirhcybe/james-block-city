@@ -148,8 +148,7 @@ export class ApartmentScene extends Phaser.Scene {
     );
     this.input.on('dragend', (p: Phaser.Input.Pointer, obj: Phaser.GameObjects.Image) => {
       const item = obj.name;
-      const wx = p.x / RS;
-      const wy = p.y / RS;
+      const { x: wx, y: wy } = this.cameras.main.getWorldPoint(p.x, p.y);
       const gx = Math.floor((wx - FLOOR.x) / CELL_W);
       const gy = Math.floor((wy - FLOOR.y) / CELL_H);
       if (this.layout.inRoom(gx, gy)) this.placeItem(item, gx, gy);
