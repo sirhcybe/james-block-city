@@ -11,20 +11,26 @@ export const LEVELS: Level[] = [0, 0.5, 1];
 export interface Settings {
   sound: Level;
   voice: Level;
+  captions: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { sound: 1, voice: 1 };
+export const DEFAULT_SETTINGS: Settings = { sound: 1, voice: 1, captions: true };
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 const asLevel = (v: unknown): Level => (v === 0 || v === 0.5 || v === 1 ? v : 1);
+const asBool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback);
 
 export function loadSettings(storage: StorageLike | null): Settings {
   if (!storage) return { ...DEFAULT_SETTINGS };
   try {
     const raw = JSON.parse(storage.getItem(SETTINGS_KEY) ?? 'null') as Partial<Settings> | null;
     if (!raw || typeof raw !== 'object') return { ...DEFAULT_SETTINGS };
-    return { sound: asLevel(raw.sound), voice: asLevel(raw.voice) };
+    return {
+      sound: asLevel(raw.sound),
+      voice: asLevel(raw.voice),
+      captions: asBool(raw.captions, true),
+    };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }

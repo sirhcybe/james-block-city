@@ -87,8 +87,13 @@ its params so each unique block is drawn once.
 - Siren is the star: each vehicle has its own siren/horn, spammable.
 - Micro-sounds: block click, coin ding (pitch rises in streaks), boing on bump, splat on hose.
 - Wind whoosh grows with height on skyscrapers.
-- Voice prompts replace all text. Placeholder: Web Speech API (`speechSynthesis`), en-US, rate 0.95,
-  pitch 1.2. Real recordings will later replace them by the same prompt id.
-- SFX generated with jsfxr presets checked into `src/audio/sfx.ts` (no external files needed yet).
+- Voice prompts carry spoken guidance. Pre-generated Google Cloud **Chirp 3: HD** MP3 clips under
+  `public/voice/<lineId>.mp3` (casting in `src/content/voiceCast.json`, offline generator in
+  `scripts/generate-voice.mjs`) play lazily via Web Audio with runtime SW caching (`jbc-voice-v1`)
+  and fall back to the Web Speech API when a clip is absent or unavailable offline.
+- Compact bottom captions (`src/ui/captions.ts`, toggleable in the Grown-up corner) mirror spoken
+  lines so the game is playable with sound off; icons and arrows remain sufficient without reading.
+- SFX use layered Web Audio synthesis in `src/audio/synth.ts` / `src/audio/sfx.ts` (compressor +
+  short procedural reverb, zero audio downloads, instant playback).
 - Music: bouncy loop per district, faster during chases/minigames. Placeholder: none or a simple
   generated loop until real tracks are chosen.

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio/sfx';
 import { voice } from '../audio/voice';
+import { enterFullscreenIfTouch, fullscreenButton } from '../ui/fullscreen';
 import { addBakedImage, getBaked } from '../art/blocks';
 import { buildingTextureKey } from '../art/buildings';
 import { CHAR_FOOT_Y, CHAR_H, characterFrameKey } from '../art/characters';
@@ -41,6 +42,7 @@ export class TitleScene extends Phaser.Scene {
     const state = this.registry.get(STATE_KEY) as GameState | undefined;
 
     // Smooth winter sky gradient, gentle winter sun and drifting clouds.
+    fullscreenButton.setPlacement('top-left');
     const bg = this.add.graphics();
     const bands = 16;
     const bandH = Math.ceil(440 / bands);
@@ -323,7 +325,8 @@ export class TitleScene extends Phaser.Scene {
     const start = () => {
       if (started) return;
       started = true;
-      // Audio and speech must be unlocked inside this tap (Android / Chrome rules).
+      // Audio, speech, and phone fullscreen must be triggered inside this tap (Android / Chrome rules).
+      void enterFullscreenIfTouch();
       sfx.unlock();
       voice.unlock();
       sfx.play('pop');

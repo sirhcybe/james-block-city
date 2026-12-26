@@ -15,6 +15,7 @@ import {
   type Settings,
 } from '../systems/settings';
 import { GamepadInput, readBrowserGamepad } from '../input/GamepadInput';
+import { fullscreenButton } from '../ui/fullscreen';
 import { STATE_KEY } from './keys';
 
 const TEXT: Phaser.Types.GameObjects.Text.TextStyle = {
@@ -51,25 +52,29 @@ export class GrownUpScene extends Phaser.Scene {
 
   create(): void {
     this.cameras.main.setZoom(RS).setOrigin(0, 0);
+    fullscreenButton.setPlacement('hidden');
     this.settings = loadSettings(storage());
     this.buttons.clear();
     this.add.rectangle(0, 0, GAME_W, GAME_H, 0x24304f, 0.97).setOrigin(0, 0);
     this.add.text(60, 40, 'Grown-up corner', { ...TEXT, fontSize: '40px', fontStyle: 'bold' });
 
     (['sound', 'voice'] as const).forEach((kind, row) => {
-      const y = 170 + row * 110;
+      const y = 148 + row * 94;
       this.add.text(60, y, kind === 'sound' ? 'Sound effects' : 'Voice', TEXT).setOrigin(0, 0.5);
       LEVELS.forEach((lvl, i) => {
-        this.button(`${kind}-${lvl}`, 420 + i * 200, y, 170, 70, LEVEL_NAMES[lvl], () =>
+        this.button(`${kind}-${lvl}`, 420 + i * 200, y, 170, 68, LEVEL_NAMES[lvl], () =>
           this.setLevel(kind, lvl),
         );
       });
     });
+    this.add.text(60, 336, 'Captions', TEXT).setOrigin(0, 0.5);
+    this.button('captions-on', 420, 336, 170, 68, 'On', () => this.setCaptions(true));
+    this.button('captions-off', 620, 336, 170, 68, 'Off', () => this.setCaptions(false));
     this.refreshLevels();
 
-    this.button('unlock', 300, 420, 480, 80, 'Unlock everything', () => this.unlockAll());
+    this.button('unlock', 300, 446, 480, 74, 'Unlock everything', () => this.unlockAll());
     this.add
-      .text(560, 420, 'All three jobs, their upgrades and the finale.', {
+      .text(560, 446, 'All three jobs, their upgrades and the finale.', {
         ...TEXT,
         fontSize: '22px',
       })
@@ -78,9 +83,9 @@ export class GrownUpScene extends Phaser.Scene {
     const reset = this.button(
       'reset',
       300,
-      530,
+      542,
       480,
-      80,
+      74,
       'Reset save (hold 3 s)',
       () => undefined,
       0xb03030,
@@ -121,6 +126,12 @@ export class GrownUpScene extends Phaser.Scene {
         this.buttons
           .get(`${kind}-${lvl}`)
           ?.setFillStyle(this.settings[kind] === lvl ? PALETTE.grass : 0x3a5a9c);
+    this.buttons
+      .get('captions-on')
+      ?.setFillStyle(this.settings.captions ? PALETTE.grass : 0x3a5a9c);
+    this.buttons
+      .get('captions-off')
+      ?.setFillStyle(!this.settings.captions ? PALETTE.grass : 0x3a5a9c);
   }
 
   setLevel(kind: 'sound' | 'voice', lvl: Level): void {
@@ -128,6 +139,14 @@ export class GrownUpScene extends Phaser.Scene {
     saveSettings(storage(), this.settings);
     sfx.level = this.settings.sound;
     voice.level = this.settings.voice;
+    sfx.play('pop');
+    this.refreshLevels();
+  }
+
+  setCaptions(on: boolean): void {
+    this.settings = { ...this.settings, captions: on };
+    saveSettings(storage(), this.settings);
+    voice.captionsEnabled = on;
     sfx.play('pop');
     this.refreshLevels();
   }
@@ -191,6 +210,7 @@ export class GrownUpScene extends Phaser.Scene {
   }
 
   private close(): void {
+    fullscreenButton.setPlacement('top-left');
     this.scene.stop();
     this.scene.resume('Title');
   }

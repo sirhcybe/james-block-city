@@ -215,10 +215,13 @@ describe('Grown-up settings (spec 007 AC6)', () => {
       await import('../../src/systems/settings');
     const st = storage();
     expect(loadSettings(st)).toEqual(DEFAULT_SETTINGS);
-    saveSettings(st, { sound: 0, voice: 0.5 });
-    expect(loadSettings(st)).toEqual({ sound: 0, voice: 0.5 });
-    st.setItem(SETTINGS_KEY, '{"sound": 7, "voice": "x"}');
-    expect(loadSettings(st)).toEqual({ sound: 1, voice: 1 });
+    saveSettings(st, { sound: 0, voice: 0.5, captions: false });
+    expect(loadSettings(st)).toEqual({ sound: 0, voice: 0.5, captions: false });
+    // Legacy settings lacking `captions` default to captions on.
+    st.setItem(SETTINGS_KEY, '{"sound": 0, "voice": 0.5}');
+    expect(loadSettings(st)).toEqual({ sound: 0, voice: 0.5, captions: true });
+    st.setItem(SETTINGS_KEY, '{"sound": 7, "voice": "x", "captions": "nope"}');
+    expect(loadSettings(st)).toEqual({ sound: 1, voice: 1, captions: true });
     st.setItem(SETTINGS_KEY, 'not json');
     expect(loadSettings(st)).toEqual(DEFAULT_SETTINGS);
     expect(SETTINGS_KEY).not.toBe(SAVE_KEY);

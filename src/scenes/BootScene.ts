@@ -40,10 +40,12 @@ export class BootScene extends Phaser.Scene {
     const state = new GameState(content, storage());
     this.registry.set(STATE_KEY, state);
     voice.setLines(content.voice);
-    // Grown-up corner levels (spec 007).
+    voice.setCast(content.voiceCast.lines);
+    // Grown-up corner levels & captions toggle (spec 007, spec 014).
     const set = loadSettings(storage());
     sfx.level = set.sound;
     voice.level = set.voice;
+    voice.captionsEnabled = set.captions;
     window.addEventListener('pagehide', () => state.save.flush());
 
     bakeGround(this, map);

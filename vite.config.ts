@@ -33,10 +33,12 @@ function serviceWorker(): Plugin {
     apply: 'build',
     generateBundle(_opts, bundle) {
       const files = ['./', 'index.html', ...Object.keys(bundle), ...filesIn('public')];
-      const list = [...new Set(files)].filter((f) => f !== 'sw.js');
+      // Voice MP3s & manifest stay out of install precache so startup never blocks on megabytes of audio (ADR-016).
+      const list = [...new Set(files)].filter((f) => f !== 'sw.js' && !f.startsWith('voice/'));
       const version = createHash('sha256').update(list.join('\n')).digest('hex').slice(0, 12);
       const source = `// Generated at build time (vite.config.ts). Do not edit.
 const CACHE = 'jbc-${version}';
+const VOICE_CACHE = 'jbc-voice-v1';
 const FILES = ${JSON.stringify(list)};
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -44,7 +46,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('jbc-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('jbc-') && k !== CACHE && k !== VOICE_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -52,6 +54,34 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/voice/manifest.json')) {
+    e.respondWith(
+      caches.open(VOICE_CACHE).then((c) =>
+        fetch(e.request)
+          .then((res) => {
+            if (res.ok) c.put(e.request, res.clone());
+            return res;
+          })
+          .catch(() => c.match(e.request).then((hit) => hit || Response.error())),
+      ),
+    );
+    return;
+  }
+  if (/\\/voice\\/[^/]+\\.mp3$/.test(url.pathname)) {
+    e.respondWith(
+      caches.open(VOICE_CACHE).then((c) =>
+        c.match(e.request).then(
+          (hit) =>
+            hit ||
+            fetch(e.request).then((res) => {
+              if (res.ok) c.put(e.request, res.clone());
+              return res;
+            }),
+        ),
+      ),
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate', ignoreVary: true }).then(
       (hit) =>
