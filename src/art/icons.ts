@@ -1443,47 +1443,100 @@ export function drawIcon(g: G, name: IconName, x: number, y: number, r: number, 
       return;
     }
     case 'hammer': {
-      // Chunky cartoon claw hammer: warm wood handle with grip wrap, steel collar, bevelled head & split claw.
-      p.bar(-0.66, 0.72, 0.2, -0.24, 0.23, 0xc98a4b);
-      // Wood highlight & rubber grip bands near the bottom end.
-      p.seg(-0.46, 0.42, 0.06, -0.14, 0.05, lighten(0xc98a4b, 0.35));
-      p.bar(-0.66, 0.72, -0.34, 0.36, 0.26, PALETTE.policeBlue);
-      p.seg(-0.56, 0.61, -0.4, 0.43, 0.05, lighten(PALETTE.policeBlue, 0.35));
-      // Metal collar ring under the head.
-      p.bar(0.06, -0.09, 0.2, -0.24, 0.26, DARK);
-      // Curved claw (left/back) + bevelled striking head (right/front).
-      const head: Pt[] = [
-        [-0.36, -0.46],
-        [-0.14, -0.68],
-        [0.28, -0.88],
-        [0.74, -0.48],
-        [0.86, -0.28],
-        [0.54, 0.02],
-        [0.34, -0.14],
-        [0.02, -0.44],
-        [-0.22, -0.36],
+      // Classic simple claw hammer drawn in head-aligned (u, v) space, then rotated 45°.
+      const ang = Math.PI / 4;
+      const cos = Math.cos(ang);
+      const sin = Math.sin(ang);
+      const sc = 1.18;
+      const u0 = 0.06;
+      const v0 = 0.2;
+      const R = (u: number, v: number): Pt => {
+        const du = (u - u0) * sc;
+        const dv = (v - v0) * sc;
+        return [du * cos - dv * sin, du * sin + dv * cos];
+      };
+      const wood = 0xc98a4b;
+      // Simple tapered wooden handle with rounded end (drawn first so the head sits cleanly on top).
+      const handle: Pt[] = [
+        R(-0.085, -0.04),
+        R(0.085, -0.04),
+        R(0.095, 0.45),
+        R(0.125, 0.92),
+        R(0.11, 1.04),
+        R(0.05, 1.07),
+        R(-0.05, 1.07),
+        R(-0.11, 1.04),
+        R(-0.125, 0.92),
+        R(-0.095, 0.45),
       ];
-      p.poly(head, STEEL);
-      // Striking face cap + upper highlight + lower shade inside the head.
+      p.poly(handle, wood);
+      // Shaded right edge + lit left wood highlight, tucked inside the outline.
       p.poly(
-        [
-          [0.44, -0.2],
-          [0.74, -0.48],
-          [0.86, -0.28],
-          [0.54, 0.02],
-        ],
-        darken(STEEL, 0.14),
+        [R(0.02, -0.02), R(0.085, -0.02), R(0.11, 0.94), R(0.07, 1.03), R(0.02, 1.03)],
+        darken(wood, 0.18),
         0,
       );
-      p.seg(0.02, -0.58, 0.28, -0.74, 0.07, 0xffffff);
-      // Re-stroke head outline cleanly.
+      p.poly(
+        [R(-0.058, 0.04), R(-0.022, 0.04), R(-0.042, 0.92), R(-0.085, 0.92)],
+        lighten(wood, 0.28),
+        0,
+      );
+      g.lineStyle(p.ow, OL, 1);
+      g.strokePoints(
+        handle.map(([dx, dy]) => ({ x: p.X(dx), y: p.Y(dy) })),
+        true,
+      );
+
+      // Classic claw hammer steel head: bell striking face (right), neck, eye block, smooth curved claw (left).
+      const head: Pt[] = [
+        R(0.53, -0.35), // striking face top-right
+        R(0.56, -0.18), // slight crown
+        R(0.53, -0.01), // striking face bottom-right
+        R(0.4, -0.01), // bell back bottom
+        R(0.37, -0.1), // neck bottom right
+        R(0.19, -0.1), // neck bottom left
+        R(0.15, 0.01), // eye block bottom-right
+        R(-0.15, 0.01), // eye block bottom-left
+        R(-0.28, -0.02), // claw inner start
+        R(-0.43, 0.03), // claw inner curve
+        R(-0.56, 0.12), // claw inner sweep
+        R(-0.67, 0.23), // claw inner tip
+        R(-0.71, 0.2), // claw outer tip
+        R(-0.63, 0.04), // claw back lower
+        R(-0.5, -0.13), // claw back mid
+        R(-0.34, -0.25), // claw back upper
+        R(-0.15, -0.32), // top spine left
+        R(0.04, -0.33), // top spine center
+        R(0.19, -0.32), // top spine right
+        R(0.22, -0.26), // neck top left
+        R(0.37, -0.26), // neck top right
+        R(0.4, -0.35), // bell back top
+      ];
+      p.poly(head, STEEL);
+      // Soft underside shadow along eye block + lower bell half, crisp white spine highlight.
+      p.poly(
+        [R(-0.15, -0.06), R(0.15, -0.06), R(0.15, 0.01), R(-0.15, 0.01)],
+        darken(STEEL, 0.18),
+        0,
+      );
+      p.poly(
+        [R(0.4, -0.18), R(0.56, -0.18), R(0.53, -0.01), R(0.4, -0.01)],
+        darken(STEEL, 0.15),
+        0,
+      );
+      const hi0 = R(-0.18, -0.25);
+      const hi1 = R(0.14, -0.26);
+      p.seg(hi0[0], hi0[1], hi1[0], hi1[1], 0.06, 0xffffff);
+      // Re-stroke head outline cleanly over the inner shading.
       g.lineStyle(p.ow, OL, 1);
       g.strokePoints(
         head.map(([dx, dy]) => ({ x: p.X(dx), y: p.Y(dy) })),
         true,
       );
-      // Claw split notch line.
-      p.seg(-0.34, -0.45, -0.12, -0.56, 0.055);
+      // Simple claw split notch line.
+      const n0 = R(-0.66, 0.16);
+      const n1 = R(-0.47, -0.01);
+      p.seg(n0[0], n0[1], n1[0], n1[1], 0.045);
       return;
     }
     case 'trowel': {

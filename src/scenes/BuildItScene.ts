@@ -725,13 +725,19 @@ export class BuildItScene extends Phaser.Scene {
         v.box.add(ng);
         return ng;
       });
-      const strikeX = c.x + (nailXs[nailXs.length - 1] ?? 0) - 24;
+      const nailX = c.x + (nailXs[nailXs.length - 1] ?? 0);
+      const nailTopY = c.y - ph * 0.16 - 4;
+      // Hammer icon's striking face starts at +45° down-right; rotating to +45° aims it straight down flat onto the nail.
+      const impactX = nailX - 24;
+      const impactY = nailTopY - 31;
+      const windX = impactX - 6;
+      const windY = impactY - 30;
       this.tweens.add({
         targets: img,
-        x: strikeX,
-        y: c.y - 52,
+        x: windX,
+        y: windY,
         scale: 1.1 / RS,
-        angle: 32,
+        angle: -16,
         duration: 210,
         ease: 'Back.easeOut',
       });
@@ -740,8 +746,9 @@ export class BuildItScene extends Phaser.Scene {
           sfx.play('thunk', 1 + k * 0.16, 0.85);
           this.tweens.add({
             targets: img,
-            angle: -34,
-            y: c.y - 24,
+            x: impactX,
+            y: impactY + k * 4.5,
+            angle: 45,
             duration: 65,
             yoyo: true,
             ease: 'Quad.easeIn',
@@ -761,8 +768,8 @@ export class BuildItScene extends Phaser.Scene {
               ease: 'Quad.easeIn',
             });
           }
-          burstSparks(this, strikeX + 24, c.y - 12, 0xe5b87b, 6, 52, 42);
-          if (k === 1) burstPuff(this, strikeX + 24, c.y - 6, 0xf7e7cb, 3, 38, 41, -14);
+          burstSparks(this, nailX, nailTopY + k * 4.5, 0xe5b87b, 6, 52, 42);
+          if (k === 1) burstPuff(this, nailX, nailTopY + 4, 0xf7e7cb, 3, 38, 41, -14);
         });
       }
       this.time.delayedCall(740, () => {
