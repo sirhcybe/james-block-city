@@ -5,11 +5,69 @@ import { GAME_H, GAME_W } from '../config';
 /** Horizontal/vertical world-unit bleed past [0..GAME_W, 0..GAME_H] (covers ultra-wide & tall screens). */
 export const STAGE_BLEED = 640;
 
+export interface StageBounds {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
 /** Logical-unit padding around the centered 1280×720 stage inside an EXPAND-scaled canvas. */
 export function stageOffset(scale: { width: number; height: number }): { x: number; y: number } {
   return {
     x: (scale.width / RS - GAME_W) / 2,
     y: (scale.height / RS - GAME_H) / 2,
+  };
+}
+
+let insetProbe: HTMLDivElement | null = null;
+
+/** Browser `env(safe-area-inset-*)` converted into centered-stage logical units. */
+export function readSafeInsets(scale: {
+  width: number;
+  height: number;
+  canvas?: HTMLCanvasElement;
+}): StageBounds {
+  if (typeof document === 'undefined' || !scale.canvas) {
+    return { left: 0, right: 0, top: 0, bottom: 0 };
+  }
+  if (!insetProbe) {
+    insetProbe = document.createElement('div');
+    insetProbe.setAttribute('aria-hidden', 'true');
+    Object.assign(insetProbe.style, {
+      position: 'fixed',
+      inset: '0',
+      visibility: 'hidden',
+      pointerEvents: 'none',
+      padding:
+        'env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)',
+    });
+    document.body.appendChild(insetProbe);
+  }
+  const rect = scale.canvas.getBoundingClientRect();
+  const cssToLogical = rect.width > 0 ? scale.width / RS / rect.width : 1;
+  const cs = getComputedStyle(insetProbe);
+  return {
+    top: (parseFloat(cs.paddingTop) || 0) * cssToLogical,
+    right: (parseFloat(cs.paddingRight) || 0) * cssToLogical,
+    bottom: (parseFloat(cs.paddingBottom) || 0) * cssToLogical,
+    left: (parseFloat(cs.paddingLeft) || 0) * cssToLogical,
+  };
+}
+
+/** Visible viewport edges in centered-stage logical space, inset past notches/cutouts. */
+export function safeViewportBounds(scale: {
+  width: number;
+  height: number;
+  canvas?: HTMLCanvasElement;
+}): StageBounds {
+  const off = stageOffset(scale);
+  const inset = readSafeInsets(scale);
+  return {
+    left: -off.x + inset.left,
+    right: GAME_W + off.x - inset.right,
+    top: -off.y + inset.top,
+    bottom: GAME_H + off.y - inset.bottom,
   };
 }
 

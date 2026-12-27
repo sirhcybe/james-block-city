@@ -13,6 +13,7 @@ import type { TrafficHelperScene } from './scenes/TrafficHelperScene';
 import type { WhoTookItScene } from './scenes/WhoTookItScene';
 import type { VehicleId } from './missions/world';
 import type { BuildItScene } from './scenes/BuildItScene';
+import type { HudScene } from './scenes/HudScene';
 import { closeMenu as closeMenuScene, type MinigameScene } from './scenes/minigameKit';
 import { Boat } from './entities/Boat';
 import { SAVE_KEY } from './systems/save';
@@ -39,6 +40,8 @@ export interface DebugHook {
   gridToClient(gx: number, gy: number, up?: number): { x: number; y: number } | null;
   /** Page coordinates of a logical screen point (0..1280, 0..720). */
   logicalToClient(x: number, y: number): { x: number; y: number };
+  /** Page coordinates of a live edge-anchored HUD button centre. */
+  hudButtonClient(name: 'action' | 'siren' | 'uniform' | 'church'): { x: number; y: number } | null;
   fps(): number;
   renderScale(): number;
   /** Hop into the police car (teleports next to it first). */
@@ -213,6 +216,16 @@ export function installDebugHook(game: Phaser.Game): void {
       const offX = (game.scale.width / rs - GAME_W) / 2;
       const offY = (game.scale.height / rs - GAME_H) / 2;
       return { x: rect.left + (x + offX) * rs * k, y: rect.top + (y + offY) * rs * k };
+    },
+    hudButtonClient: (name) => {
+      if (!game.scene.isActive('Hud')) return null;
+      const hud = game.scene.getScene('Hud') as HudScene;
+      const p = hud.debugHudButton(name);
+      const { rect, k } = canvasScale();
+      const rs = Math.min(game.scale.width / GAME_W, game.scale.height / GAME_H);
+      const offX = (game.scale.width / rs - GAME_W) / 2;
+      const offY = (game.scale.height / rs - GAME_H) / 2;
+      return { x: rect.left + (p.x + offX) * rs * k, y: rect.top + (p.y + offY) * rs * k };
     },
     fps: () => game.loop.actualFps,
     renderScale: () => Math.min(game.scale.width / GAME_W, game.scale.height / GAME_H),

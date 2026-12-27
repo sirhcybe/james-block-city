@@ -82,12 +82,9 @@ test('AC3: siren plays and lights flash on every press; spamming is fine', async
   expect((await st(page)).car.flashing).toBe(true);
   expect((await page.evaluate(() => window.__jbc!.sfxPlayed())).siren).toBe(8);
   // The on-screen siren button does the same (bottom-right, above Action).
-  await page.mouse.click(
-    ...(Object.values(await page.evaluate(() => window.__jbc!.logicalToClient(1170, 450))) as [
-      number,
-      number,
-    ]),
-  );
+  const siren = await page.evaluate(() => window.__jbc!.hudButtonClient('siren'));
+  expect(siren).not.toBeNull();
+  await page.mouse.click(siren!.x, siren!.y);
   await expect.poll(async () => (await st(page)).sirenPresses, LONG).toBe(9);
   expect(errors).toEqual([]);
 });
