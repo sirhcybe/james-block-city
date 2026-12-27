@@ -96,7 +96,8 @@ test('mouse pressed on the world and let go over the Action button: steering sto
   test.skip(info.project.name !== 'desktop-chrome', 'mouse');
   await boot(page);
   const from = await page.evaluate(() => window.__jbc!.logicalToClient(640, 300));
-  const action = await page.evaluate(() => window.__jbc!.logicalToClient(1280 - 110, 720 - 110));
+  const action = (await page.evaluate(() => window.__jbc!.hudButtonClient('action')))!;
+  expect(action).not.toBeNull();
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.waitForTimeout(400);

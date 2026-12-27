@@ -20,12 +20,21 @@ import {
   type HudInfo,
   type NativityHud,
 } from './keys';
-import { centerStageCamera, STAGE_BLEED } from './stageCamera';
+import {
+  centerStageCamera,
+  safeViewportBounds,
+  STAGE_BLEED,
+  type StageBounds,
+} from './stageCamera';
 
-const ACTION_POS = { x: GAME_W - 110, y: GAME_H - 110 };
-const SIREN_POS = { x: GAME_W - 110, y: GAME_H - 270 };
-const UNIFORM_POS = { x: GAME_W - 80, y: 70 };
-const CHURCH_POS = { x: GAME_W - 210, y: 76 };
+const ACTION_INSET = { right: 110, bottom: 110 };
+const SIREN_INSET = { right: 110, bottom: 270 };
+const UNIFORM_INSET = { right: 80, top: 70 };
+const CHURCH_INSET = { right: 210, top: 76 };
+const LEFT_INSET = 54;
+const TOP_COIN_INSET = 50;
+const TOP_BADGE_INSET = 118;
+const TOP_DONUT_INSET = 186;
 /** The objective arrow keeps clear of the coin counter and the buttons. */
 const ARROW_MARGIN = { left: 70, right: 230, top: 120, bottom: 70 };
 
@@ -47,6 +56,11 @@ export class HudScene extends Phaser.Scene {
   private badges: Phaser.GameObjects.Image[] = [];
   private uniform!: Phaser.GameObjects.Image;
   private churchBtn!: Phaser.GameObjects.Image;
+  private bounds: StageBounds = { left: 0, right: GAME_W, top: 0, bottom: GAME_H };
+  private actionPos = { x: GAME_W - ACTION_INSET.right, y: GAME_H - ACTION_INSET.bottom };
+  private sirenPos = { x: GAME_W - SIREN_INSET.right, y: GAME_H - SIREN_INSET.bottom };
+  private uniformPos = { x: GAME_W - UNIFORM_INSET.right, y: UNIFORM_INSET.top };
+  private churchPos = { x: GAME_W - CHURCH_INSET.right, y: CHURCH_INSET.top };
   private flakes: { img: Phaser.GameObjects.Image; speed: number; sway: number; phase: number }[] =
     [];
   private nativitySlots: {
@@ -67,6 +81,51 @@ export class HudScene extends Phaser.Scene {
     super('Hud');
   }
 
+  private badgeSlot(index: number): { x: number; y: number } {
+    return { x: this.bounds.left + LEFT_INSET + index * 70, y: this.bounds.top + TOP_BADGE_INSET };
+  }
+
+  private layoutHud(): void {
+    this.bounds = safeViewportBounds({
+      width: this.scale.width,
+      height: this.scale.height,
+      canvas: this.game.canvas,
+    });
+    const { left, right, top, bottom } = this.bounds;
+    this.actionPos = { x: right - ACTION_INSET.right, y: bottom - ACTION_INSET.bottom };
+    this.sirenPos = { x: right - SIREN_INSET.right, y: bottom - SIREN_INSET.bottom };
+    this.uniformPos = { x: right - UNIFORM_INSET.right, y: top + UNIFORM_INSET.top };
+    this.churchPos = { x: right - CHURCH_INSET.right, y: top + CHURCH_INSET.top };
+
+    this.coinIcon?.setPosition(left + LEFT_INSET, top + TOP_COIN_INSET);
+    this.coinText?.setPosition(left + LEFT_INSET + COIN_SIZE / 2 + 10, top + TOP_COIN_INSET);
+    this.donutIcon?.setPosition(left + LEFT_INSET, top + TOP_DONUT_INSET);
+    this.donutText?.setPosition(left + LEFT_INSET + 34, top + TOP_DONUT_INSET);
+    this.badges.forEach((b, i) => {
+      const slot = this.badgeSlot(i);
+      b.setPosition(slot.x, slot.y);
+    });
+    this.action?.setPosition(this.actionPos.x, this.actionPos.y);
+    this.siren?.setPosition(this.sirenPos.x, this.sirenPos.y);
+    this.uniform?.setPosition(this.uniformPos.x, this.uniformPos.y);
+    this.churchBtn?.setPosition(this.churchPos.x, this.churchPos.y);
+    // Force top-centered bars to redraw at the current top inset.
+    this.trackerSig = '';
+    this.lastNativityKey = '';
+  }
+
+  debugHudButton(name: 'action' | 'siren' | 'uniform' | 'church'): { x: number; y: number } {
+    const p =
+      name === 'action'
+        ? this.actionPos
+        : name === 'siren'
+          ? this.sirenPos
+          : name === 'uniform'
+            ? this.uniformPos
+            : this.churchPos;
+    return { x: p.x, y: p.y };
+  }
+
   create(): void {
     centerStageCamera(this);
     fullscreenButton.setPlacement('hud-right');
@@ -76,7 +135,7 @@ export class HudScene extends Phaser.Scene {
     this.state = state;
 
     // Coins (top-left): icon + number. Numbers are fine for a 6-year-old.
-    this.coinIcon = this.add.image(54, 50, HUD.coin).setScale(1 / RS);
+    this.coinIcon = this.add.image(LEFT_INSET, TOP_COIN_INSET, HUD.coin).setScale(1 / RS);
     this.shownCoins = state.economy.coins;
     const textStyle: Phaser.Types.GameObjects.Text.TextStyle = {
       fontFamily: 'system-ui, sans-serif',
@@ -88,14 +147,14 @@ export class HudScene extends Phaser.Scene {
       resolution: RS,
     };
     this.coinText = this.add
-      .text(54 + COIN_SIZE / 2 + 10, 50, `${this.shownCoins}`, textStyle)
+      .text(LEFT_INSET + COIN_SIZE / 2 + 10, TOP_COIN_INSET, `${this.shownCoins}`, textStyle)
       .setOrigin(0, 0.5);
     this.donutIcon = this.add
-      .image(54, 186, HUD.donut)
+      .image(LEFT_INSET, TOP_DONUT_INSET, HUD.donut)
       .setScale(1 / RS)
       .setVisible(false);
     this.donutText = this.add
-      .text(54 + 34, 186, '0', { ...textStyle, fontSize: '36px' })
+      .text(LEFT_INSET + 34, TOP_DONUT_INSET, '0', { ...textStyle, fontSize: '36px' })
       .setOrigin(0, 0.5)
       .setVisible(false);
 
@@ -109,7 +168,7 @@ export class HudScene extends Phaser.Scene {
 
     // Big Action button (bottom-right) and Siren above it. Both ≥ 64 CSS px.
     this.action = this.add
-      .image(ACTION_POS.x, ACTION_POS.y, HUD.actionIdle)
+      .image(this.actionPos.x, this.actionPos.y, HUD.actionIdle)
       .setScale(1 / RS)
       .setInteractive(this.circleHit(ACTION_SIZE), Phaser.Geom.Circle.Contains);
     this.action.on('pointerdown', () => {
@@ -117,7 +176,7 @@ export class HudScene extends Phaser.Scene {
       this.press(this.action);
     });
     this.siren = this.add
-      .image(SIREN_POS.x, SIREN_POS.y, HUD.siren)
+      .image(this.sirenPos.x, this.sirenPos.y, HUD.siren)
       .setScale(1 / RS)
       .setVisible(false)
       .setInteractive(this.circleHit(SIREN_SIZE), Phaser.Geom.Circle.Contains);
@@ -127,7 +186,7 @@ export class HudScene extends Phaser.Scene {
     });
     // Quick change (spec 005): with all three badges, switch uniforms from anywhere.
     this.uniform = this.add
-      .image(UNIFORM_POS.x, UNIFORM_POS.y, HUD.uniform)
+      .image(this.uniformPos.x, this.uniformPos.y, HUD.uniform)
       .setScale(1 / RS)
       .setVisible(false)
       .setInteractive(this.circleHit(UNIFORM_SIZE), Phaser.Geom.Circle.Contains);
@@ -137,7 +196,7 @@ export class HudScene extends Phaser.Scene {
     });
     // Festive Church shortcut button (spec 011): one tap takes you straight to Church Square!
     this.churchBtn = this.add
-      .image(CHURCH_POS.x, CHURCH_POS.y, HUD.churchBtn)
+      .image(this.churchPos.x, this.churchPos.y, HUD.churchBtn)
       .setScale(1 / RS)
       .setInteractive(this.circleHit(CHURCH_BTN_SIZE), Phaser.Geom.Circle.Contains);
     this.churchBtn.setName('church-btn');
@@ -152,6 +211,14 @@ export class HudScene extends Phaser.Scene {
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
+    });
+
+    // Anchor HUD controls to the real viewport edges (inset past any notch/cutout).
+    this.layoutHud();
+    const onResize = () => this.layoutHud();
+    this.scale.on(Phaser.Scale.Events.RESIZE, onResize);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, onResize);
     });
 
     // Lightweight pooled falling snowflakes across the full widescreen viewport (behind HUD buttons).
@@ -180,10 +247,10 @@ export class HudScene extends Phaser.Scene {
     this.registry.set(HUD_HIT_KEY, (x: number, y: number) => {
       const near = (p: { x: number; y: number }, r: number) => Math.hypot(x - p.x, y - p.y) <= r;
       return (
-        near(ACTION_POS, ACTION_SIZE / 2 + 6) ||
-        (this.siren.visible && near(SIREN_POS, SIREN_SIZE / 2 + 6)) ||
-        (this.uniform.visible && near(UNIFORM_POS, UNIFORM_SIZE / 2 + 6)) ||
-        (this.churchBtn.visible && near(CHURCH_POS, CHURCH_BTN_SIZE / 2 + 6))
+        near(this.actionPos, ACTION_SIZE / 2 + 6) ||
+        (this.siren.visible && near(this.sirenPos, SIREN_SIZE / 2 + 6)) ||
+        (this.uniform.visible && near(this.uniformPos, UNIFORM_SIZE / 2 + 6)) ||
+        (this.churchBtn.visible && near(this.churchPos, CHURCH_BTN_SIZE / 2 + 6))
       );
     });
 
@@ -286,9 +353,8 @@ export class HudScene extends Phaser.Scene {
   }
 
   private addBadge(job: string, pop: boolean): Phaser.GameObjects.Image {
-    const img = this.add
-      .image(54 + this.badges.length * 70, 118, HUD.badge(job))
-      .setScale(pop ? 0 : 1 / RS);
+    const slot = this.badgeSlot(this.badges.length);
+    const img = this.add.image(slot.x, slot.y, HUD.badge(job)).setScale(pop ? 0 : 1 / RS);
     this.badges.push(img);
     if (pop) this.tweens.add({ targets: img, scale: 1 / RS, duration: 300, ease: 'Back.easeOut' });
     return img;
@@ -343,7 +409,7 @@ export class HudScene extends Phaser.Scene {
       this.tweens.add({ targets: st, alpha: 0, delay: 1800, duration: 600 });
     }
     this.time.delayedCall(3200, () => {
-      const slot = { x: 54 + this.badges.length * 70, y: 118 };
+      const slot = this.badgeSlot(this.badges.length);
       this.tweens.add({
         targets: shade,
         fillAlpha: 0,
@@ -475,7 +541,7 @@ export class HudScene extends Phaser.Scene {
     if (!m) return;
     const gap = 46;
     const x0 = GAME_W / 2 - ((m.goals - 1) * gap) / 2;
-    const y = 40;
+    const y = this.bounds.top + 40;
     g.fillStyle(0x2b2d42, 0.3);
     g.fillRoundedRect(x0 - 32, y - 26, (m.goals - 1) * gap + 64, 52, 26);
     g.lineStyle(5, 0x2b2d42, 1);
@@ -525,12 +591,18 @@ export class HudScene extends Phaser.Scene {
         const barW = data.pieces.length * gap + 18;
         this.nativityBar = this.add.graphics().setDepth(-1);
         this.nativityBar.fillStyle(0x1b243b, 0.52);
-        this.nativityBar.fillRoundedRect(GAME_W / 2 - barW / 2, 16, barW, 72, 36);
+        this.nativityBar.fillRoundedRect(GAME_W / 2 - barW / 2, this.bounds.top + 16, barW, 72, 36);
         this.nativityBar.lineStyle(3, 0xffd23f, 0.85);
-        this.nativityBar.strokeRoundedRect(GAME_W / 2 - barW / 2, 16, barW, 72, 36);
+        this.nativityBar.strokeRoundedRect(
+          GAME_W / 2 - barW / 2,
+          this.bounds.top + 16,
+          barW,
+          72,
+          36,
+        );
         data.pieces.forEach((id, i) => {
           const x = startX + i * gap;
-          const y = 52;
+          const y = this.bounds.top + 52;
           const bg = this.add.image(x, y, HUD.nativitySlot).setScale(1 / RS);
           const icon = this.add
             .image(x, y, iconKey(id as IconName))
@@ -620,12 +692,21 @@ export class HudScene extends Phaser.Scene {
     if (info.hint) {
       // On screen: the arrow bounces above the target. Off screen: it sits on the edge of the
       // screen (clear of the buttons) and points the way to go.
-      const a = arrowPlace(info.hint, GAME_W, GAME_H, ARROW_MARGIN);
+      const vw = this.bounds.right - this.bounds.left;
+      const vh = this.bounds.bottom - this.bounds.top;
+      const a = arrowPlace(
+        { x: info.hint.x - this.bounds.left, y: info.hint.y - this.bounds.top },
+        vw,
+        vh,
+        ARROW_MARGIN,
+      );
+      const ax = a.x + this.bounds.left;
+      const ay = a.y + this.bounds.top;
       const bob = Math.sin(this.time.now / 160) * 8;
-      if (a.onScreen) this.arrow.setPosition(a.x, a.y - 6 + bob).setRotation(0);
+      if (a.onScreen) this.arrow.setPosition(ax, ay - 6 + bob).setRotation(0);
       else
         this.arrow
-          .setPosition(a.x + Math.cos(a.angle) * bob, a.y + Math.sin(a.angle) * bob)
+          .setPosition(ax + Math.cos(a.angle) * bob, ay + Math.sin(a.angle) * bob)
           .setRotation(a.angle - Math.PI / 2);
       this.arrow.setVisible(true);
     } else this.arrow.setVisible(false);

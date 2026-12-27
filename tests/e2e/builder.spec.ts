@@ -161,7 +161,8 @@ test('Quick change: only with all three badges; it opens the uniforms from anywh
 }) => {
   const errors = watchErrors(page);
   await bootAsBuilder(page, { badges: ['cop', 'fire'] });
-  const btn = await page.evaluate(() => window.__jbc!.logicalToClient(1200, 70));
+  const btn = (await page.evaluate(() => window.__jbc!.hudButtonClient('uniform')))!;
+  expect(btn).not.toBeNull();
   await page.mouse.click(btn.x, btn.y);
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => window.__jbc!.scenes())).not.toContain('JobCenter');

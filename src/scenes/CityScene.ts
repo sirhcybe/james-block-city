@@ -2089,9 +2089,10 @@ export class CityScene extends Phaser.Scene implements MissionWorld {
       if (t) {
         const w = gridToScreen(t.at.x, t.at.y);
         const cam = this.cameras.main;
+        const off = stageOffset(this.scale);
         hint = {
-          x: (w.x - cam.worldView.x) * WORLD_ZOOM,
-          y: (w.y - 40 - cam.worldView.y) * WORLD_ZOOM,
+          x: (w.x - cam.worldView.x) * WORLD_ZOOM - off.x,
+          y: (w.y - 40 - cam.worldView.y) * WORLD_ZOOM - off.y,
         };
       }
     }

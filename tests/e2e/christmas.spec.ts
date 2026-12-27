@@ -51,8 +51,9 @@ test('Church button visits Church Square; Pastor starts Nativity mission; collec
   const errors = watchErrors(page);
   await boot(page, true);
 
-  // Tap the festive Church button (top-right, at logical 1070, 76).
-  const btn = await page.evaluate(() => window.__jbc!.logicalToClient(1070, 76));
+  // Tap the festive Church button (top-right, anchored to viewport edge).
+  const btn = (await page.evaluate(() => window.__jbc!.hudButtonClient('church')))!;
+  expect(btn).not.toBeNull();
   await page.mouse.click(btn.x, btn.y);
   await expect.poll(async () => (await st(page)).gx, { timeout: 10_000 }).toBeGreaterThan(54);
   expect((await st(page)).gy).toBeGreaterThan(48);
